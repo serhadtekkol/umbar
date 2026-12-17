@@ -505,6 +505,11 @@ enum PanelPageRenderer {
             quotas: items ? [
                 AgentQuota(title: "Claude", gauges: [AgentGauge(label: "5 saat", remaining: 0.42, tooltip: nil),
                                                      AgentGauge(label: "Hafta", remaining: 0.18, tooltip: nil)]),
+                AgentQuota(title: "Codex", gauges: [AgentGauge(label: "5 saat", remaining: 0.77, tooltip: nil),
+                                                    AgentGauge(label: "Hafta", remaining: 0.55, tooltip: nil)]),
+                AgentQuota(title: "Gemini", gauges: [AgentGauge(label: "Gün", remaining: 0.9, tooltip: nil)]),
+                AgentQuota(title: "Antigravity", gauges: [AgentGauge(label: "5 saat", remaining: 1, tooltip: nil),
+                                                          AgentGauge(label: "Hafta", remaining: 0.08, tooltip: nil)]),
             ] : []
         )
     }

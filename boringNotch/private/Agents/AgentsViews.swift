@@ -26,7 +26,6 @@ enum AgentTokens {
     /// systemGreen, dark.
     static let done = Color(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255)
     /// A question row: `raised` warmed toward orange. Every text on it is over 6:1.
-    static let questionRow = Color(red: 0x2A / 255, green: 0x1E / 255, blue: 0x0C / 255)
 
     static func color(_ state: AgentState) -> Color {
         switch state {
@@ -192,11 +191,11 @@ struct AgentsPageContent: View {
                 if asking {
                     Text(String(localized: "agents.row.answer", defaultValue: "Answer"))
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 8)
-                        .frame(minHeight: 28)
+                        .foregroundStyle(AgentTokens.question)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 24)
                         .fixedSize()
-                        .background(AgentTokens.question, in: Capsule())
+                        .background(AgentTokens.question.opacity(0.16), in: Capsule())
                 } else {
                     Text(verbatim: AgentsText.elapsed(since: item.since, now: now, state: item.state))
                         .font(.system(size: 11).monospacedDigit())
@@ -206,8 +205,12 @@ struct AgentsPageContent: View {
             .padding(.horizontal, PageTokens.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: Self.rowHeight)
-            .background(asking ? AgentTokens.questionRow : PageTokens.raised,
-                        in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
+            // Faint, translucent rows with a hairline edge: they read on solid black and on glass alike.
+            .background {
+                let shape = RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous)
+                shape.fill(asking ? AgentTokens.question.opacity(0.08) : Color.white.opacity(0.035))
+                    .overlay(shape.strokeBorder(asking ? AgentTokens.question.opacity(0.22) : Color.white.opacity(0.06), lineWidth: 0.5))
+            }
             .contentShape(RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
         }
         .buttonStyle(IslandPressStyle())
@@ -237,19 +240,21 @@ struct AgentsPageContent: View {
             .font(.system(size: 11, weight: .semibold).monospacedDigit())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: states.map { AgentsText.count($0, snapshot.count($0)) }.joined(separator: ", ")))
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: PageTokens.s) {
-                    ForEach(snapshot.quotas, id: \.title) { quota in
-                        VStack(alignment: .leading, spacing: PageTokens.s) {
-                            Text(verbatim: quota.title)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(PageTokens.textPrimary)
-                            ForEach(quota.gauges, id: \.label) { gauge($0) }
-                        }
+            // No scroll: a scroll in the panel is taken as the close gesture.
+            // One compact row per provider, its gauges side by side, fits four.
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(snapshot.quotas.prefix(4), id: \.title) { quota in
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(verbatim: quota.title)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(PageTokens.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .frame(width: 52, alignment: .leading)
+                        ForEach(quota.gauges.prefix(2), id: \.label) { gauge($0) }
                     }
                 }
             }
-            .scrollIndicators(.never)
         }
     }
 
@@ -263,11 +268,13 @@ struct AgentsPageContent: View {
                 Spacer(minLength: 4)
                 Text(verbatim: share.formatted(.percent.precision(.fractionLength(0))))
                     .foregroundStyle(low ? AgentTokens.question : PageTokens.textPrimary)
+                    .fixedSize()
             }
-            .font(.system(size: 11).monospacedDigit())
+            .font(.system(size: 10).monospacedDigit())
+            .lineLimit(1)
             Capsule()
                 .fill(PageTokens.raisedStrong)
-                .frame(height: 4)
+                .frame(height: 3)
                 .overlay(alignment: .leading) {
                     GeometryReader { geo in
                         Capsule()
