@@ -41,13 +41,12 @@ enum PageTokens {
     /// no fill beside it disappears on a non-Retina screen.
     static let hairline = Color.white.opacity(0.10)
 
-    /// The user's accent lifted 45 % toward white: the island is black, and
-    /// a dark or saturated custom accent would fail 4.5:1 as text.
-    /// On its own 16 % fill over black: system blue 8.3:1, worst cases
-    /// (pure blue, near-black custom accents) 4.8:1.
+    /// The user's accent, lifted toward white only as far as a primary
+    /// button's label needs (`AccentContrast`, 6:1 on its fill).
     static var accent: Color {
-        let base = NSColor.effectiveAccent.usingColorSpace(.sRGB) ?? .white
-        return Color(nsColor: base.blended(withFraction: 0.45, of: .white) ?? base)
+        guard let base = NSColor.effectiveAccent.usingColorSpace(.sRGB) else { return textPrimary }
+        let lifted = AccentContrast.lifted(.init(r: base.redComponent, g: base.greenComponent, b: base.blueComponent))
+        return Color(.sRGB, red: lifted.r, green: lifted.g, blue: lifted.b)
     }
 
     // Type ramp (SF Pro): one size per role.
