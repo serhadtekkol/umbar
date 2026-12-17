@@ -12,14 +12,9 @@
 import Defaults
 import SwiftUI
 
-/// §3 tokens this feature uses. Local until UmbarTokens lands, like
-/// `MusicSpace` in NotchHomeView.
+/// The sparkline's baseline; everything else comes from `PageTokens`.
 private enum NetTokens {
-    static let textPrimary = Color(red: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF7 / 255)
-    static let textSecondary = Color(red: 0xA1 / 255, green: 0xA1 / 255, blue: 0xA6 / 255)
-    static let raised = Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255)
     static let track = Color(red: 0x7C / 255, green: 0x7C / 255, blue: 0x80 / 255)
-    static let live = Color(red: 0xFF / 255, green: 0xC3 / 255, blue: 0x5C / 255)
 }
 
 private enum NetStrings {
@@ -105,10 +100,8 @@ struct NetworkPageContent: View {
     let onReset: () -> Void
     @State private var confirmReset = false
 
-    static let totalsWidth: CGFloat = 200
-
     var body: some View {
-        HStack(alignment: .top, spacing: PageTokens.l) {
+        PageColumns {
             VStack(alignment: .leading, spacing: 4) {
                 header
                 speeds
@@ -116,22 +109,20 @@ struct NetworkPageContent: View {
                     .frame(maxWidth: .infinity, minHeight: 22, maxHeight: .infinity)
                     .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            PanelColumnDivider()
+        } side: {
             totals
-                .frame(width: Self.totalsWidth)
         }
     }
 
     private var header: some View {
         HStack(spacing: 5) {
             Image(systemName: NetStrings.glyph(snapshot.network?.kind))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NetTokens.textSecondary)
+                .font(PageTokens.sectionTitle)
+                .foregroundStyle(PageTokens.textSecondary)
                 .accessibilityHidden(true)
             Text(NetStrings.networkName(snapshot.network))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NetTokens.textPrimary)
+                .font(PageTokens.sectionTitle)
+                .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .help(NetStrings.networkName(snapshot.network))
@@ -140,9 +131,9 @@ struct NetworkPageContent: View {
 
     private var speeds: some View {
         HStack(alignment: .top, spacing: 16) {
-            speed(symbol: "arrow.down", value: snapshot.rxRate, tint: NetTokens.live,
+            speed(symbol: "arrow.down", value: snapshot.rxRate, tint: PageTokens.live,
                   label: String(localized: "netmonitor.download.a11y", defaultValue: "Download"))
-            speed(symbol: "arrow.up", value: snapshot.txRate, tint: NetTokens.textPrimary,
+            speed(symbol: "arrow.up", value: snapshot.txRate, tint: PageTokens.textPrimary,
                   label: String(localized: "netmonitor.upload.a11y", defaultValue: "Upload"))
         }
     }
@@ -151,17 +142,17 @@ struct NetworkPageContent: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Image(systemName: symbol)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(PageTokens.sectionTitle)
                     .foregroundStyle(tint)
                 Text(NetByteFormat.rate(value))
-                    .font(.system(size: 22, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(NetTokens.textPrimary)
+                    .font(PageTokens.value)
+                    .foregroundStyle(PageTokens.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(NetTokens.textSecondary)
+                .font(PageTokens.caption)
+                .foregroundStyle(PageTokens.textSecondary)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -171,8 +162,8 @@ struct NetworkPageContent: View {
     private var totals: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(String(localized: "netmonitor.totals.title", defaultValue: "Totals on this network"))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NetTokens.textPrimary)
+                .font(PageTokens.sectionTitle)
+                .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             totalRow(String(localized: "netmonitor.total.session", defaultValue: "This session"), snapshot.session)
@@ -190,13 +181,13 @@ struct NetworkPageContent: View {
             NetByteFormat.total(totals.rx), NetByteFormat.total(totals.tx))
         return HStack {
             Text(title)
-                .foregroundStyle(NetTokens.textSecondary)
+                .foregroundStyle(PageTokens.textSecondary)
             Spacer(minLength: 4)
             Text(NetByteFormat.total(totals.sum))
                 .monospacedDigit()
-                .foregroundStyle(NetTokens.textPrimary)
+                .foregroundStyle(PageTokens.textPrimary)
         }
-        .font(.system(size: 12))
+        .font(PageTokens.body)
         .lineLimit(1)
         .help(detail)
         .accessibilityElement(children: .ignore)
@@ -213,38 +204,21 @@ struct NetworkPageContent: View {
                     confirmReset = false
                     onReset()
                 }
-                .buttonStyle(NetCapsuleButtonStyle(primary: true))
+                .buttonStyle(PageButtonStyle(primary: true))
                 Button(String(localized: "netmonitor.reset.cancel", defaultValue: "Cancel")) {
                     confirmReset = false
                 }
-                .buttonStyle(NetCapsuleButtonStyle(primary: false))
+                .buttonStyle(PageButtonStyle())
             } else {
                 Button(String(localized: "netmonitor.reset", defaultValue: "Reset totals")) {
                     confirmReset = true
                 }
-                .buttonStyle(NetCapsuleButtonStyle(primary: false))
+                .buttonStyle(PageButtonStyle())
                 .help(String(localized: "netmonitor.reset.help", defaultValue: "Forget this network's totals. Stored only on this Mac."))
                 .disabled(snapshot.network == nil)
             }
         }
         .animation(.easeOut(duration: 0.15), value: confirmReset)
-    }
-}
-
-/// §3 button rule: primary = white capsule with black text; secondary =
-/// `raisedStrong` capsule. Not amber, which only means "live".
-private struct NetCapsuleButtonStyle: ButtonStyle {
-    let primary: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(primary ? Color.black : NetTokens.textPrimary)
-            .padding(.horizontal, 8)
-            .frame(height: 24)
-            .background(
-                Capsule().fill(primary ? NetTokens.textPrimary : Color(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255)))
-            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
@@ -277,7 +251,7 @@ struct NetSparkline: View {
             for point in points { download.addLine(to: position(point.time, point.rx)) }
             download.addLine(to: CGPoint(x: size.width, y: size.height))
             download.closeSubpath()
-            context.fill(download, with: .color(NetTokens.live.opacity(0.35)))
+            context.fill(download, with: .color(PageTokens.live.opacity(0.35)))
 
             var downloadEdge = Path()
             var upload = Path()
@@ -292,8 +266,8 @@ struct NetSparkline: View {
                     upload.addLine(to: tx)
                 }
             }
-            context.stroke(downloadEdge, with: .color(NetTokens.live), lineWidth: 1.25)
-            context.stroke(upload, with: .color(NetTokens.textPrimary.opacity(0.85)), lineWidth: 1)
+            context.stroke(downloadEdge, with: .color(PageTokens.live), lineWidth: 1.25)
+            context.stroke(upload, with: .color(PageTokens.textPrimary.opacity(0.85)), lineWidth: 1)
         }
     }
 }
@@ -305,8 +279,8 @@ struct NetMonitorClosedChip: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            line(symbol: "arrow.down", value: monitor.rxRate, tint: NetTokens.live)
-            line(symbol: "arrow.up", value: monitor.txRate, tint: NetTokens.textSecondary)
+            line(symbol: "arrow.down", value: monitor.rxRate, tint: PageTokens.live)
+            line(symbol: "arrow.up", value: monitor.txRate, tint: PageTokens.textSecondary)
         }
         .font(.system(size: 11, weight: .semibold).monospacedDigit())
         .accessibilityElement(children: .ignore)
@@ -321,10 +295,10 @@ struct NetMonitorClosedChip: View {
     private func line(symbol: String, value: Double, tint: Color) -> some View {
         HStack(spacing: 1) {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
+                .font(PageTokens.button)
                 .foregroundStyle(tint)
             Text(NetByteFormat.compactRate(value))
-                .foregroundStyle(NetTokens.textPrimary)
+                .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
