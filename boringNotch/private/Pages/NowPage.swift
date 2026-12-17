@@ -151,7 +151,7 @@ struct TodayColumnContent: View {
         Button(action: showCalendarPage) {
             HStack(spacing: 6) {
                 Image(systemName: "lock")
-                    .font(PageTokens.button)
+                    .font(PageTokens.caption.weight(.semibold))
                     .accessibilityHidden(true)
                 Text(String(localized: "now.today.access", defaultValue: "Allow calendar access on the Calendar page"))
                     .font(PageTokens.body)

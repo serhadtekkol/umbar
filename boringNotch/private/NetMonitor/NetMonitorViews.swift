@@ -295,7 +295,7 @@ struct NetMonitorClosedChip: View {
     private func line(symbol: String, value: Double, tint: Color) -> some View {
         HStack(spacing: 1) {
             Image(systemName: symbol)
-                .font(PageTokens.button)
+                .font(PageTokens.caption.weight(.semibold))
                 .foregroundStyle(tint)
             Text(NetByteFormat.compactRate(value))
                 .foregroundStyle(PageTokens.textPrimary)

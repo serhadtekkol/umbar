@@ -239,7 +239,7 @@ struct AgentsPageContent: View {
                 ForEach(snapshot.quotas.prefix(4), id: \.title) { quota in
                     HStack(alignment: .center, spacing: 8) {
                         Text(verbatim: quota.title)
-                            .font(PageTokens.button)
+                            .font(PageTokens.caption.weight(.semibold))
                             .foregroundStyle(PageTokens.textPrimary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)

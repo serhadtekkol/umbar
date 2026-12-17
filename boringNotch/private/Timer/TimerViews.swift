@@ -57,7 +57,7 @@ struct TimeToolTile: View {
                         .foregroundStyle(isLive(m) ? PageTokens.live
                                          : m == mode ? PageTokens.textPrimary : PageTokens.textSecondary)
                         .frame(width: 26, height: 24)
-                        .background(Capsule().fill(m == mode ? PageTokens.raisedStrong : .clear))
+                        .background(Capsule().fill(m == mode ? PageTokens.tileFillSelected : .clear))
                         // The dot carries "counting" on its own: in the panel
                         // the outline "timer" and "stopwatch" glyphs draw
                         // white whatever their foreground style (seen in the
