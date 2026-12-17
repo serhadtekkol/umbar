@@ -270,6 +270,8 @@ struct ContentView: View {
                     .background(alignment: .topTrailing) {
                         PrivacyClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
                         CaffeinateClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
+                        // Outermost: beyond Caffeinate and the privacy dot.
+                        AgentsClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
                     }
                     .background(alignment: .topLeading) {
                         // An explicit leading stack: the builder's implicit one

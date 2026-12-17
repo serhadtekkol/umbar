@@ -3,7 +3,7 @@
 //  boringNotch
 //
 //  The open panel's pages (design-language §5.2's five, plus the opt-in
-//  Ayna) and which of them are on. One list feeds the tab bar, ⌘1…⌘6 and
+//  Ayna and Ajanlar) and which of them are on. One list feeds the tab bar, ⌘1…⌘7 and
 //  the page switch in ContentView, so a page that is off has no tab and no
 //  shortcut.
 //
@@ -55,6 +55,7 @@ struct PanelTab: Identifiable, Equatable {
                 : String(localized: "panel.tab.system", defaultValue: "System")
         case .tools: String(localized: "panel.tab.tools", defaultValue: "Tools")
         case .mirror: String(localized: "panel.tab.mirror", defaultValue: "Mirror")
+        case .agents: String(localized: "panel.tab.agents", defaultValue: "Agents")
         }
     }
 
@@ -66,6 +67,8 @@ struct PanelTab: Identifiable, Equatable {
         PanelTab(view: .tools, page: .tools, icon: .system("slider.horizontal.3")),
         // Last: the only page that turns a device on, and opt-in.
         PanelTab(view: .mirror, page: .mirror, icon: .system("person.crop.square")),
+        // UmayWorks' agent tabs; on by default, empty state while it is not running.
+        PanelTab(view: .agents, page: .agents, icon: .system("terminal")),
     ]
 
     /// Pages whose feature is on (AC-1.13: a turned-off feature loses its tab).
@@ -85,6 +88,7 @@ struct PanelTab: Identifiable, Equatable {
             Defaults[.quickTogglesEnabled] || Defaults[.caffeinateEnabled]
                 || Defaults[.focusTimerEnabled] || Defaults[.eyeBreakEnabled]
         case .mirror: Defaults[.mirrorEnabled]
+        case .agents: Defaults[.agentsTabEnabled]
         }
     }
 }
@@ -93,7 +97,7 @@ struct PanelTab: Identifiable, Equatable {
 /// feature was turned off while the panel was on it.
 ///
 /// Every page change, whichever page and however it was picked (tab click,
-/// ←/→, ⌘1…⌘6, a page link), slides `UmbarMotion.pageOffset` from the side
+/// ←/→, ⌘1…⌘7, a page link), slides `UmbarMotion.pageOffset` from the side
 /// its tab is on and crossfades (§3.7 `motion.page`). The animation is
 /// started here, not by the caller: the shortcuts set the page without one,
 /// and a page change must never depend on who changed it.
@@ -163,6 +167,7 @@ struct PanelPageView: View {
         case .network: NetworkPage()
         case .tools: ToolsPage()
         case .mirror: MirrorPageLive()
+        case .agents: AgentsPageLive()
         }
     }
 }
