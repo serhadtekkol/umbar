@@ -53,12 +53,14 @@ struct ShelfView: View {
     }
 
     var panel: some View {
+        // The page's tile, with a dashed edge: it takes drops.
         RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous)
-            .stroke(
+            .fill(vm.dragDetectorTargeting ? PageTokens.tileFillSelected : PageTokens.tileFill)
+            .strokeBorder(
                 vm.dragDetectorTargeting
-                    ? Color.accentColor.opacity(0.9)
-                    : Color.white.opacity(0.1),
-                style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [6])
+                    ? PageTokens.accent
+                    : Color.white.opacity(0.14),
+                style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [5, 4])
             )
             .overlay {
                 content
@@ -91,7 +93,7 @@ struct ShelfView: View {
                     
                     Text("Drop files here")
                         .foregroundStyle(PageTokens.textPrimary)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(PageTokens.sectionTitle)
                 }
             } else {
                 ScrollView(.horizontal) {
