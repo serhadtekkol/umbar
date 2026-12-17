@@ -54,6 +54,14 @@ final class DisplayBrightnessModel: ObservableObject {
     /// Rebuilds the list from the connected screens and re-reads every
     /// value. Call when the tile appears; screen changes call it themselves.
     func refresh() {
+        #if DEBUG
+        // The page renderer draws fixtures; it must not touch real monitors.
+        if UserDefaults.standard.string(forKey: "UmbarRenderPages") != nil {
+            rows = [Row(id: 1, name: "LG ULTRAWIDE", control: .ddc(maximum: 100), fraction: 0.7),
+                    Row(id: 2, name: "JDP AIR", control: .unsupported, fraction: 0)]
+            return
+        }
+        #endif
         let previous = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
         let main = CGMainDisplayID()
         rows = NSScreen.screens.compactMap { screen -> Row? in

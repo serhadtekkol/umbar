@@ -92,9 +92,12 @@ private struct DisplayBrightnessRow: View {
             ProgressView().controlSize(.mini)
             Spacer(minLength: 0)
         case .unsupported:
-            // Covers monitors without DDC/CI, DDC switched off in the monitor menu,
-            // and adapters or docks that drop it.
-            Text(String(localized: "brightness.unsupported", defaultValue: "No brightness control (DDC)"))
+            // External: no DDC/CI, DDC switched off in the monitor menu, or an
+            // adapter or dock that drops it. Built-in: not the main display
+            // (see DisplayBrightnessModel.refresh).
+            Text(CGDisplayIsBuiltin(row.id) != 0
+                 ? String(localized: "brightness.builtInNotMain", defaultValue: "Only when this is the main display")
+                 : String(localized: "brightness.unsupported", defaultValue: "No brightness control (DDC)"))
                 .font(.system(size: 11))
                 .foregroundStyle(PageTokens.textSecondary)
                 .lineLimit(1)

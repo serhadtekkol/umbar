@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "brightness.builtInNotMain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only when this is the main display"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca ana ekranken"
+          }
+        }
+      }
+    },
     "brightness.title": {
       "localizations": {
         "en": {
