@@ -52,6 +52,9 @@ enum PanelPageRenderer {
                    to: out.appendingPathComponent("page-home-musiconly-\(tag).png"))
             render(ToolsPage(btFixture: btBatteryFixture()), selected: .tools, notch: notch,
                    to: out.appendingPathComponent("page-tools-btbattery-\(tag).png"))
+            // Brightness sliders in the toggles' line, with the batteries on.
+            render(ToolsPage(btFixture: btBatteryFixture(), brightnessOpen: true), selected: .tools, notch: notch,
+                   to: out.appendingPathComponent("page-tools-brightness-open-\(tag).png"))
             // F25 time card: every mode and state, with Bluetooth batteries
             // on, the densest Araçlar layout.
             for (state, mode, timer, alerting) in timerFixtures() {

@@ -77,6 +77,18 @@ struct QuickTogglesSettings: View {
             }
 
             Section {
+                Defaults.Toggle(key: .displayBrightnessEnabled) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Brightness")
+                        Text("A brightness slider for each display on the Tools page. External monitors need DDC/CI, which most support over USB-C, DisplayPort and HDMI; a monitor that does not answer shows a note instead.")
+                            .font(.subheadline)
+                            .foregroundStyle(permissionMutedText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+
+            Section {
                 Defaults.Toggle(key: .headphoneGlanceEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Show when headphones connect")

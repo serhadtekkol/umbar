@@ -20,15 +20,20 @@ struct ToolsPage: View {
     @Default(.timerEnabled) private var timerOn
     @Default(.eyeBreakEnabled) private var eyeBreakOn
     @Default(.btBatteryEnabled) private var btBatteryOn
+    @Default(.displayBrightnessEnabled) private var brightnessOn
+    /// The brightness sliders have the toggles' line; reset on leaving.
+    @State private var brightnessOpen = false
     #if DEBUG
     /// The frame renderer's Bluetooth devices; nil reads the monitor.
     private var btFixture: [BTBatteryDevice]?
     /// The frame renderer's time-card mode; nil reads the user's choice.
     private var timeModeFixture: TimeToolMode?
 
-    init(btFixture: [BTBatteryDevice]? = nil, timeModeFixture: TimeToolMode? = nil) {
+    /// `brightnessOpen`: the frame renderer's sliders-open state.
+    init(btFixture: [BTBatteryDevice]? = nil, timeModeFixture: TimeToolMode? = nil, brightnessOpen: Bool = false) {
         self.btFixture = btFixture
         self.timeModeFixture = timeModeFixture
+        _brightnessOpen = State(initialValue: brightnessOpen)
     }
     #endif
 
@@ -38,10 +43,11 @@ struct ToolsPage: View {
                 // F24 batteries sit with the Bluetooth tile they belong to,
                 // tighter than the gap to the tool tiles below.
                 VStack(alignment: .leading, spacing: 4) {
-                    if togglesOn { QuickTogglesRow() }
+                    if togglesOn { togglesLine }
                     if btBatteryOn { btBatteryStrip }
                 }
             }
+            if brightnessOn && !togglesOn { DisplayBrightnessStrip() }
             if caffeinateOn || focusOn || timerOn || eyeBreakOn {
                 // One tile per tool, filling what the toggle rows leave, so
                 // the controls sit on the page's bottom edge like every page.
@@ -54,6 +60,23 @@ struct ToolsPage: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
+        .onDisappear { brightnessOpen = false }
+    }
+
+    /// Quick toggles with the brightness chip at the end, or the sliders in
+    /// their place. No extra line: the page is at the panel's height limit.
+    @ViewBuilder
+    private var togglesLine: some View {
+        if brightnessOn && brightnessOpen {
+            DisplayBrightnessStrip { brightnessOpen = false }
+                .transition(.opacity)
+        } else {
+            HStack(spacing: 8) {
+                QuickTogglesRow()
+                if brightnessOn { DisplayBrightnessChip { brightnessOpen = true } }
+            }
+            .transition(.opacity)
+        }
     }
 }
 

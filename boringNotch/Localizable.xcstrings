@@ -1,6 +1,102 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "brightness.close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to quick toggles"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı ayarlara dön"
+          }
+        }
+      }
+    },
+    "brightness.builtInNotMain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only when this is the main display"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca ana ekranken"
+          }
+        }
+      }
+    },
+    "brightness.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display brightness"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran parlaklığı"
+          }
+        }
+      }
+    },
+    "brightness.unsupported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No brightness control (DDC)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlaklık kontrolü yok (DDC)"
+          }
+        }
+      }
+    },
+    "Brightness": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brightness"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlaklık"
+          }
+        }
+      }
+    },
+    "A brightness slider for each display on the Tools page. External monitors need DDC/CI, which most support over USB-C, DisplayPort and HDMI; a monitor that does not answer shows a note instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A brightness slider for each display on the Tools page. External monitors need DDC/CI, which most support over USB-C, DisplayPort and HDMI; a monitor that does not answer shows a note instead."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Araçlar sayfasında her ekran için bir parlaklık kaydırıcısı. Harici monitörler DDC/CI ister; çoğu USB-C, DisplayPort ve HDMI üzerinden destekler. Yanıt vermeyen monitörde kaydırıcı yerine kısa bir not görünür."
+          }
+        }
+      }
+    },
     "": {
       "localizations": {
         "en": {
