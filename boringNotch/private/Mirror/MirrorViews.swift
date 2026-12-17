@@ -5,8 +5,8 @@
 //  The Ayna page (the last panel tab, there only while the mirror is on)
 //  and the mirror's Settings section.
 //
-//  The page is one large preview, centred and as tall as the page, with a
-//  small camera on/off status beside it. Showing the page starts the
+//  The page is one large preview, centred in the main column and as tall
+//  as the page, with the camera on/off status in the side column. Showing the page starts the
 //  camera; leaving it stops it (MirrorPolicy rule 3).
 //
 
@@ -56,38 +56,35 @@ struct MirrorPageContent: View {
     private static let aspect: CGFloat = 16 / 9
     private static let radius: CGFloat = PageTokens.tileRadius
 
-    private static let statusWidth: CGFloat = 192
-
     var body: some View {
-        // The preview takes the page's full height and its width follows
-        // from the aspect; measured, because an aspect-fit view proposes
-        // its width-derived height to the page and overflows it.
-        GeometryReader { geometry in
-            let height = geometry.size.height
-            let width = min(height * Self.aspect,
-                            geometry.size.width - Self.statusWidth - PageTokens.l)
-            HStack(alignment: .center, spacing: PageTokens.l) {
+        PageColumns {
+            // The preview takes the main column's full height, centred, and
+            // its width follows from the aspect; measured, because an
+            // aspect-fit view proposes its width-derived height to the page
+            // and overflows it.
+            GeometryReader { geometry in
+                let width = min(geometry.size.height * Self.aspect, geometry.size.width)
                 preview
                     .frame(width: width, height: width / Self.aspect)
-                status
-                    .frame(width: Self.statusWidth, alignment: .leading)
+                    .frame(width: geometry.size.width, height: geometry.size.height)
             }
-            .frame(width: geometry.size.width, height: height, alignment: .center)
+        } side: {
+            status
         }
     }
 
     private var preview: some View {
         Button(action: onTap) {
             ZStack {
-                RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-                    .fill(PageTokens.raised)
                 if state.showsCameraPicture {
                     live.excludedFromScreenCapture()
                 } else {
                     placeholder
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
+            .pageTile(radius: Self.radius)
             .contentShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -115,7 +112,7 @@ struct MirrorPageContent: View {
                 .foregroundStyle(state == .denied ? PageTokens.danger : PageTokens.textSecondary)
                 .accessibilityHidden(true)
             Text(caption)
-                .font(.system(size: 12, weight: .medium))
+                .font(PageTokens.body)
                 .foregroundStyle(PageTokens.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
@@ -133,11 +130,11 @@ struct MirrorPageContent: View {
                     .frame(width: 7, height: 7)
                     .accessibilityHidden(true)
                 Text(statusTitle)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(PageTokens.sectionTitle)
                     .foregroundStyle(PageTokens.textPrimary)
             }
             Text(statusDetail)
-                .font(.system(size: 11))
+                .font(PageTokens.caption)
                 .foregroundStyle(PageTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
