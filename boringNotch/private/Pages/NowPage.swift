@@ -100,7 +100,7 @@ struct TodayColumnContent: View {
                 header(more: max(0, items.count - Self.rowLimit))
                 if items.isEmpty {
                     Text(String(localized: "now.today.empty", defaultValue: "Nothing else today"))
-                        .font(.system(size: 12))
+                        .font(PageTokens.body)
                         .foregroundStyle(PageTokens.textSecondary)
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
@@ -151,10 +151,10 @@ struct TodayColumnContent: View {
         Button(action: showCalendarPage) {
             HStack(spacing: 6) {
                 Image(systemName: "lock")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(PageTokens.caption.weight(.semibold))
                     .accessibilityHidden(true)
                 Text(String(localized: "now.today.access", defaultValue: "Allow calendar access on the Calendar page"))
-                    .font(.system(size: 12))
+                    .font(PageTokens.body)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

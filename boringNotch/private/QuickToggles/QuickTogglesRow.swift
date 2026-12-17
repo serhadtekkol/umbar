@@ -76,7 +76,7 @@ struct QuickTogglesRow: View {
                     Image(systemName: "ellipsis")
                         .font(.caption2.bold())
                         .frame(width: 22, height: Self.height)
-                        .background(Capsule().fill(.white.opacity(0.12)))
+                        .background(Capsule().fill(PageTokens.buttonFill))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
@@ -143,7 +143,8 @@ private struct QuickToggleTile: View {
         if isWarning { return .orange }
         return .white
     }
-    private var background: Color { isOn ? .white.opacity(0.92) : .white.opacity(0.12) }
+    // On stays solid white (Control Center's on state): a tinted fill would be too close to off.
+    private var background: Color { isOn ? .white.opacity(0.92) : PageTokens.buttonFill }
 
     @ViewBuilder private var glyph: some View {
         switch kind {
@@ -288,7 +289,7 @@ private struct QuickDeviceChip: View {
             .padding(.horizontal, 7)
             .frame(height: QuickTogglesRow.height)
             .foregroundStyle(device.isConnected ? .black : .white)
-            .background(Capsule().fill(device.isConnected ? .white.opacity(0.92) : .white.opacity(0.12)))
+            .background(Capsule().fill(device.isConnected ? .white.opacity(0.92) : PageTokens.buttonFill))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

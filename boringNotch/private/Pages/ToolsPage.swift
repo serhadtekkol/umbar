@@ -34,7 +34,7 @@ struct ToolsPage: View {
     #endif
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: PageTokens.tileGap) {
             if togglesOn || btBatteryOn {
                 // F24 batteries sit with the Bluetooth tile they belong to,
                 // tighter than the gap to the tool tiles below.
@@ -44,25 +44,18 @@ struct ToolsPage: View {
                 }
             }
             if caffeinateOn || focusOn || timerOn || eyeBreakOn {
-                HStack(alignment: .top, spacing: 0) {
-                    if caffeinateOn { CaffeinateTile() }
-                    if focusOn || timerOn {
-                        if caffeinateOn { PanelColumnDivider() }
-                        timeTile
-                    }
-                    if eyeBreakOn {
-                        if caffeinateOn || focusOn || timerOn { PanelColumnDivider() }
-                        EyeBreakTile()
-                    }
+                // One tile per tool, filling what the toggle rows leave, so
+                // the controls sit on the page's bottom edge like every page.
+                HStack(alignment: .top, spacing: PageTokens.tileGap) {
+                    if caffeinateOn { CaffeinateTile().pageTile() }
+                    if focusOn || timerOn { timeTile.pageTile() }
+                    if eyeBreakOn { EyeBreakTile().pageTile() }
                 }
-                // Leave room for both the toggle and device rows. When
-                // devices are absent the controls still hug their status.
-                .frame(maxHeight: 96)
-                .background(PageTokens.raised, in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
+                .frame(maxHeight: .infinity)
             }
             if brightnessOn { DisplayBrightnessTile() }
         }
-        .frame(maxHeight: .infinity, alignment: .center)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -122,12 +115,12 @@ struct ToolTile<Controls: View, Accessory: View, Status: View>: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(PageTokens.sectionTitle)
                     .foregroundStyle(active ? PageTokens.live : PageTokens.textSecondary)
                     .frame(width: 16)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(PageTokens.sectionTitle)
                     .foregroundStyle(PageTokens.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.9)
@@ -139,7 +132,7 @@ struct ToolTile<Controls: View, Accessory: View, Status: View>: View {
             .frame(height: 24)
             if Status.self == EmptyView.self {
                 Text(status)
-                    .font(.system(size: 12).monospacedDigit())
+                    .font(PageTokens.body.monospacedDigit())
                     .foregroundStyle(statusTint)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -167,21 +160,6 @@ extension ToolTile where Accessory == EmptyView, Status == EmptyView {
     }
 }
 
-/// Compact secondary capsule shared by all three tool columns.
-struct ToolChipStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(PageTokens.textPrimary)
-            .lineLimit(1)
-            .padding(.horizontal, 8)
-            .frame(minWidth: 28, minHeight: 24)
-            .background(Capsule().fill(PageTokens.raisedStrong))
-            .contentShape(Capsule())
-            .opacity(configuration.isPressed ? 0.7 : 1)
-    }
-}
-
 struct EyeBreakTile: View {
     @ObservedObject private var manager = EyeBreakManager.shared
     @Default(.eyeBreakIntervalMinutes) private var interval
@@ -199,7 +177,7 @@ struct EyeBreakTile: View {
                 intervalButton(increase: true)
                 if case .snoozed = manager.phase {
                     Button(String(localized: "eyebreak.skip", defaultValue: "Skip")) { manager.skip() }
-                        .buttonStyle(ToolChipStyle())
+                        .buttonStyle(PageButtonStyle())
                 }
             }
         }
@@ -213,7 +191,7 @@ struct EyeBreakTile: View {
         } label: {
             Image(systemName: increase ? "plus" : "minus")
         }
-        .buttonStyle(ToolChipStyle())
+        .buttonStyle(PageButtonStyle())
         .disabled(increase ? interval >= 60 : interval <= 5)
         .accessibilityLabel(label)
         .help(label)

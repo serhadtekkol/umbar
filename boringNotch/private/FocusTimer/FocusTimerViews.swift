@@ -92,7 +92,7 @@ struct FocusTimerTile: View {
 
     private func chip(_ title: String, a11y: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .buttonStyle(ToolChipStyle())
+            .buttonStyle(PageButtonStyle())
             .accessibilityLabel(a11y)
     }
 
@@ -101,7 +101,7 @@ struct FocusTimerTile: View {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .semibold))
         }
-        .buttonStyle(ToolChipStyle())
+        .buttonStyle(PageButtonStyle())
         .help(help)
         .accessibilityLabel(help)
     }

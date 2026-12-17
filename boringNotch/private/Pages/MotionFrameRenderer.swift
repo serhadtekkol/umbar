@@ -56,6 +56,9 @@
 //    agents-<case>-<backdrop>-<notch>-<ms>.png  an agent status arriving;
 //                                -out-… settles after 5 s, -expired-… folds
 //                                away after 60 s. Plain cases have no camera.
+//                                music-… cases run to 3.6 s: the agent's name
+//                                over the right ear, then the spectrum and
+//                                its glyph again; never a row below.
 //                                backdrop: the notchBackdropStyle it ran with
 //                                (run again with -notchBackdropStyle frosted
 //                                -notchGlassWhenClosed YES; cacheDisplay draws
@@ -498,10 +501,16 @@ enum MotionFrameRenderer {
             ("plain-started", item("toolbarcakmasi", .working)),
             ("plain-question", item("serterm-with-a-really-long-project-name", .question)),
             ("music", item("kanban", .done)),
+            ("music-started", item("serterm-with-a-really-long-project-name", .working)),
+            ("music-question", item("toolbarcakmasi", .question)),
+            ("plain-music", item("kanban", .done)),
+            ("music-reduce", item("serterm-with-a-really-long-project-name", .working)),
         ]
         let monitor = AgentsMonitor.shared
         for (name, agent) in cases {
-            if name == "music" {
+            let withMusic = name.hasSuffix("music") || name.hasPrefix("music")
+            forceReduceMotion = name.hasSuffix("reduce")
+            if withMusic {
                 // Let the real player's first report pass before the fixture track.
                 RunLoop.main.run(until: Date().addingTimeInterval(1))
                 seedMusic()
@@ -519,7 +528,8 @@ enum MotionFrameRenderer {
             let session = Session(root, size: NSSize(width: windowSize.width, height: 128))
             RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             let prefix = "agents-\(name)-\(backdrop)-\(tag)"
-            session.play(change: {
+            // With music the name takes the right ear for 3 s: run past it.
+            session.play(times: withMusic ? agentMusicTimes : islandTimes, change: {
                 monitor.showIndicatorFixture(agent)
             }, name: { out.appendingPathComponent("\(prefix)-\($0).png") })
             session.play(change: {
@@ -533,9 +543,12 @@ enum MotionFrameRenderer {
             session.close()
             monitor.showIndicatorFixture(nil)
         }
+        forceReduceMotion = false
         music.isPlaying = false
         music.isPlayerIdle = true
     }
+
+    nonisolated static let agentMusicTimes: [Double] = [0, 0.1, 0.2, 0.4, 1.5, 2.9, 3.1, 3.3, 3.6]
 
     // MARK: Headphone connect glance
 

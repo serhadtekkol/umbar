@@ -372,6 +372,7 @@
 				Mirror/MirrorPolicy.swift,
 				Motion/NotchApproachPolicy.swift,
 				NetMonitor/NetUsageLedger.swift,
+				Pages/AccentContrast.swift,
 				Pages/CalendarMonth.swift,
 				Pages/PageDirection.swift,
 				LiveActivities/DownloadParsing.swift,
