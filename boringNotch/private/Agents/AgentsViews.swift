@@ -303,7 +303,9 @@ struct AgentsPageContent: View {
 /// The outermost trailing ear of the closed island: a question dot or a
 /// spinner with its count, and for 5 s a "started"/"finished" line. It sits
 /// beyond the Caffeinate and privacy ears, and the island already includes
-/// the music ears, so it never covers them.
+/// the music ears, so it never covers them. Music has priority for width:
+/// while its ears are out the 150 pt flash line is skipped (it would run
+/// into the status items), the dot or spinner stays.
 struct AgentsClosedBadge: View {
     @ObservedObject private var monitor = AgentsMonitor.shared
     @ObservedObject private var privacy = PrivacyIndicatorMonitor.shared
@@ -311,11 +313,12 @@ struct AgentsClosedBadge: View {
     @Default(.agentsTabEnabled) private var enabled
     let isClosed: Bool
     let height: CGFloat
+    let musicEarsOut: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let content = AgentEarContent(snapshot: monitor.snapshot, flash: monitor.flash)
+        let content = AgentEarContent(snapshot: monitor.snapshot, flash: musicEarsOut ? nil : monitor.flash)
         let shown = isClosed && height > 0 && enabled && content != nil
         let inner = (caffeinate.isActive ? CaffeinateClosedBadge.width(height: height) : 0)
             + (privacy.usage.isActive ? PrivacyClosedEar.width : 0)

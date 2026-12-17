@@ -271,7 +271,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // the screenshot pattern above: only from a closed panel, no sound,
         // and it stays open while the pointer is on it.
         AgentsMonitor.shared.onNewQuestion = { [weak self] _ in
-            guard let self, Defaults[.agentsOpenOnQuestion], self.vm.notchState == .closed else { return }
+            guard let self, Defaults[.agentsOpenOnQuestion], self.vm.notchState == .closed,
+                  // UmayWorks in front: the user can already see the question.
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier != AgentsMonitor.shared.snapshot?.pid
+            else { return }
             self.vm.open()
             self.coordinator.currentView = .agents
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in

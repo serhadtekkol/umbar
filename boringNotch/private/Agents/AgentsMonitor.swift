@@ -76,7 +76,8 @@ final class AgentsMonitor: ObservableObject {
     }
 
     private func refresh() {
-        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        // attributesOfItem, not URL.resourceValues: the latter caches on the URL.
+        let modified = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
         if modified != lastModified {
             lastModified = modified
             lastRead = modified == nil ? nil : (try? Data(contentsOf: url)).flatMap(AgentsBridge.parse)

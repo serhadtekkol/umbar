@@ -523,6 +523,21 @@ enum PanelPageRenderer {
                     }
                     .frame(width: 380, alignment: .leading)
             }
+            // With Caffeinate and the privacy dot out: the agent ear is outermost, drawn first.
+            let both = PrivacyUsage(camera: true, microphone: true, microphoneApps: [])
+            let inner = CaffeinateClosedBadge.width(height: height)
+            ForEach(Array(cases.enumerated()), id: \.offset) { _, content in
+                Rectangle().fill(.black)
+                    .frame(width: 200, height: height)
+                    .background(alignment: .topTrailing) {
+                        ZStack(alignment: .topTrailing) {
+                            AgentsClosedEar(content: content, height: height, innerWidth: inner + PrivacyClosedEar.width)
+                            PrivacyClosedEar(usage: both, height: height, innerWidth: inner)
+                            CaffeinateClosedEar(height: height)
+                        }
+                    }
+                    .frame(width: 420, alignment: .leading)
+            }
         }
         .padding(12)
         .background(Color(white: 0.85))
