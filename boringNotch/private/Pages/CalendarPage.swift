@@ -7,9 +7,8 @@
 //  (Calendar first, Reminders after) live here, never on Şimdi, so the
 //  first-use prompt has the page's full room.
 //
-//  The month label and arrows sit in a column left of the grid, not in a row
-//  above it: with the 254 × 45 pt notch the page is 167 pt tall, and a title
-//  row + weekday letters + 6 × 24 pt rows needs 174.
+//  The month and arrows sit beside the grid. Six 22 pt weeks and the
+//  weekday letters fit the 148 pt available below the tallest camera.
 //
 
 import Defaults
@@ -259,7 +258,7 @@ private struct MonthGridView: View {
     let today: Date
     let busyDays: Set<Date>
 
-    static let cell = CGSize(width: 32, height: 28)
+    static let cell = CGSize(width: 32, height: 22)
     static let lettersHeight: CGFloat = 16
     static let width = cell.width * CGFloat(MonthGrid.weekdays)
     static let height = lettersHeight + cell.height * CGFloat(MonthGrid.weeks)
@@ -342,17 +341,17 @@ private struct DayCell: View {
     @State private var hovering = false
 
     /// Today = filled disc, selected = ring outside it, so a
-    /// day that is both shows both; busy = dot under the ring.
+    /// day that is both shows both; busy = dot beside the ring.
     var body: some View {
         Button(action: action) {
             ZStack {
                 if isToday {
-                    Circle().fill(Color.white).frame(width: 20, height: 20)
+                    Circle().fill(Color.white).frame(width: 17, height: 17)
                 } else if hovering {
-                    Circle().fill(PageTokens.raisedStrong).frame(width: 20, height: 20)
+                    Circle().fill(PageTokens.raisedStrong).frame(width: 17, height: 17)
                 }
                 if isSelected {
-                    Circle().strokeBorder(PageTokens.textPrimary, lineWidth: 1.5).frame(width: 24, height: 24)
+                    Circle().strokeBorder(PageTokens.textPrimary, lineWidth: 1.5).frame(width: 21, height: 21)
                 }
                 Text(day.formatted(.dateTime.day()))
                     .font(.system(size: 12, weight: isToday ? .semibold : .regular).monospacedDigit())
@@ -361,10 +360,9 @@ private struct DayCell: View {
                     Circle()
                         .fill(PageTokens.textSecondary)
                         .frame(width: 3, height: 3)
-                        .offset(y: 13)
+                        .offset(x: 13)
                 }
             }
-            .offset(y: -1)
             .frame(width: MonthGridView.cell.width, height: MonthGridView.cell.height)
             .contentShape(Rectangle())
         }

@@ -81,7 +81,7 @@ struct NetworkPageStack<Network: View, System: View>: View {
     @ViewBuilder let system: System
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PageTokens.m) {
+        VStack(alignment: .leading, spacing: PageTokens.s) {
             network
                 .frame(maxHeight: .infinity, alignment: .top)
             system
@@ -169,7 +169,7 @@ struct NetworkPageContent: View {
     }
 
     private var totals: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 3) {
             Text(String(localized: "netmonitor.totals.title", defaultValue: "Totals on this network"))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(NetTokens.textPrimary)
@@ -179,7 +179,6 @@ struct NetworkPageContent: View {
             totalRow(String(localized: "netmonitor.total.today", defaultValue: "Today"), snapshot.today)
             totalRow(String(localized: "netmonitor.total.month", defaultValue: "This month"), snapshot.month)
             resetButton
-                .padding(.top, 2)
         }
     }
 
@@ -242,7 +241,7 @@ private struct NetCapsuleButtonStyle: ButtonStyle {
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(primary ? Color.black : NetTokens.textPrimary)
             .padding(.horizontal, 8)
-            .frame(height: 28)
+            .frame(height: 24)
             .background(
                 Capsule().fill(primary ? NetTokens.textPrimary : Color(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255)))
             .opacity(configuration.isPressed ? 0.7 : 1)

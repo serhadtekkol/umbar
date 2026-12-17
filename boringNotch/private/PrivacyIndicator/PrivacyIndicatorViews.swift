@@ -95,7 +95,7 @@ struct PrivacyUsageRow: View {
             .font(.system(size: 11, weight: .medium))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
-            .frame(height: 28)
+            .frame(height: 24)
             .background(PrivacyTokens.raised, in: Capsule())
             .help(PrivacyIndicatorText.accessibility(usage))
             .accessibilityElement(children: .ignore)

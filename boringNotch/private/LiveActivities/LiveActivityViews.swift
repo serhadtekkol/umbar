@@ -131,7 +131,7 @@ struct ClosedStripSources: ViewModifier {
     private var sources: [ClosedStripItem] {
         var result = center.stripItems.sorted { $0.startedAt > $1.startedAt }.map(ClosedStripItem.activity)
         if privacy.usage.isActive { result.append(.privacy(privacy.usage)) }
-        if agentsEnabled, let value = AgentIndicator(snapshot: agents.snapshot) {
+        if agentsEnabled, let value = agents.indicator {
             result.append(.agents(value))
         }
         switch LeadingTimeEarPolicy.owner(focusActive: !focus.state.isIdle, timer: timer.state,
@@ -157,24 +157,37 @@ struct ClosedStripSources: ViewModifier {
 }
 
 struct LiveActivityClosedStrip: View {
-    let items: [ClosedStripItem]
-    let notchWidth: CGFloat
+    let layout: ClosedStripLayout
+    let reduceMotion: Bool
 
     var body: some View {
-        let width = notchWidth - 20
-        let rows = ClosedStripItem.rows(items, width: width)
-        let extra = items.count - rows.flatMap { $0 }.count
-        VStack(spacing: 4) {
+        let rows = layout.rows
+        let extra = layout.extra
+        VStack(spacing: 0) {
+            if layout.band == .camera {
+                if let agent = layout.ears {
+                    AgentsClosedChip(content: agent, reduceMotion: reduceMotion, cameraWidth: layout.notch.width)
+                        .frame(height: layout.notch.height)
+                        .transition(.opacity)
+                } else {
+                    Color.clear.frame(height: layout.notch.height)
+                }
+            }
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                let top = layout.band == .free && index == 0
                 HStack(spacing: 4) {
                     ForEach(row) { item in
                         if case .activity(let activity) = item {
                             LiveActivityLine(activity: activity, extraCount: 0, compact: true)
                                 .padding(.horizontal, 4)
+                                .frame(maxWidth: 264)
+                        } else if case .agents(let value) = item {
+                            AgentsClosedChip(content: value, reduceMotion: reduceMotion)
+                                .frame(width: item.chipWidth, height: 24)
                         } else {
                             chip(item)
-                                .frame(width: item.chipWidth, height: 24)
-                                .background(.white.opacity(0.09), in: Capsule())
+                                .frame(width: item.chipWidth, height: top ? 20 : 24)
+                                .background(.white.opacity(row.count > 1 ? 0.09 : 0), in: Capsule())
                         }
                     }
                     if extra > 0 && index == rows.count - 1 {
@@ -184,17 +197,17 @@ struct LiveActivityClosedStrip: View {
                             .fixedSize()
                     }
                 }
-                .frame(width: width, height: 28)
+                .frame(width: layout.width, height: top ? max(24, layout.notch.height) : 28)
                 .transition(.opacity)
             }
         }
-        .padding(.bottom, 8)
+        .frame(width: layout.width)
+        .padding(.bottom, rows.count > (layout.band == .free ? 1 : 0) ? 4 : 0)
     }
 
     @ViewBuilder private func chip(_ item: ClosedStripItem) -> some View {
         switch item {
-        case .activity: EmptyView()
-        case .agents(let value): AgentsClosedChip(content: value)
+        case .activity, .agents: EmptyView()
         case .privacy(let usage): PrivacyClosedChip(usage: usage)
         case .awake: CaffeinateClosedChip()
         case .network: NetMonitorClosedChip()
@@ -209,14 +222,13 @@ struct LiveActivityClosedStrip: View {
 struct ClosedStripFixture: View {
     let notch: CGSize
     let items: [ClosedStripItem]
+    var band: ClosedStripLayout.Band = .camera
 
     var body: some View {
-        VStack(spacing: 0) {
-            Color.clear.frame(width: notch.width - 20, height: notch.height)
-            LiveActivityClosedStrip(items: items, notchWidth: notch.width)
-        }
-        .padding(.horizontal, cornerRadiusInsets.closed.bottom)
-        .background(.black, in: NotchShape())
+        LiveActivityClosedStrip(layout: ClosedStripLayout(items: items, notch: notch, band: band),
+                                reduceMotion: true)
+            .padding(.horizontal, cornerRadiusInsets.closed.bottom)
+            .background(.black, in: NotchShape())
     }
 }
 #endif
@@ -237,7 +249,7 @@ struct LiveActivityList: View {
                 LiveActivityLine(activity: item, extraCount: index == shown.count - 1 ? items.count - shown.count : 0, compact: false)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
-                    .frame(height: 28)
+                    .frame(height: 24)
                     .background(LiveTokens.raised, in: Capsule())
             }
         }

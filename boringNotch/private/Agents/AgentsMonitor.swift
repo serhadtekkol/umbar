@@ -27,6 +27,7 @@ final class AgentsMonitor: ObservableObject {
 
     /// The latest read while UmayWorks is live; nil when it is not running.
     @Published private(set) var snapshot: AgentsSnapshot?
+    @Published private(set) var indicator: AgentIndicator?
     /// Called for each tab that just started asking.
     var onNewQuestion: ((AgentItem) -> Void)?
 
@@ -79,10 +80,11 @@ final class AgentsMonitor: ObservableObject {
 
     private func publish(_ live: AgentsSnapshot?) {
         let now = Date()
-        let change = tracker.update(live)
+        let change = tracker.update(live, now: now)
         if live != snapshot { snapshot = live }
-        // Under the closed island like the Bluetooth connect glance: in the
-        // island's own backdrop, and below the music row instead of in place of it.
+        // The existing one-second liveness check also settles and expires
+        // the indicator when no new file has arrived.
+        if indicator != change.indicator { indicator = change.indicator }
         if let new = change.newFlash, let item = live?.items.first(where: { $0.id == new.id }) {
             LiveActivityCenter.shared.flash(.agentFlash(item: item, text: new.text, now: now))
         }
@@ -91,6 +93,14 @@ final class AgentsMonitor: ObservableObject {
             onNewQuestion?(item)
         }
     }
+
+    #if DEBUG
+    func showIndicatorFixture(_ item: AgentItem?, age: TimeInterval = 0) {
+        guard let item else { indicator = nil; return }
+        let sample = AgentsSnapshot(pid: 1, updatedAt: item.since, items: [item], flash: nil, quotas: [])
+        indicator = AgentIndicator.current(sample, events: [:], now: item.since.addingTimeInterval(age))
+    }
+    #endif
 
     /// `kill(pid, 0)`: EPERM still means the process exists.
     private static func isAlive(_ pid: Int32) -> Bool {

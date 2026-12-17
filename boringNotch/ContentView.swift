@@ -171,38 +171,52 @@ struct ContentView: View {
         NotchShape(topCornerRadius: topCornerRadius, bottomCornerRadius: bottomCornerRadius)
     }
 
+    private var hasPhysicalNotch: Bool { vm.cameraHeight > 0 }
+
+    private var showingBatteryBand: Bool {
+        vm.notchState == .closed && coordinator.expandingView.type == .battery
+            && coordinator.expandingView.show && Defaults[.showPowerStatusNotifications]
+    }
+
+    private var showingMusicBand: Bool {
+        vm.notchState == .closed && !vm.hideOnClosed && musicEarsActive && coordinator.musicLiveActivityEnabled
+            && (!coordinator.expandingView.show || coordinator.expandingView.type == .music)
+    }
+
+    private var showingFaceBand: Bool {
+        guard vm.notchState == .closed, !vm.hideOnClosed, !coordinator.expandingView.show,
+              !musicEarsActive, showNotHumanFace else { return false }
+        return closedItems.isEmpty || (hasPhysicalNotch && !closedItems.contains { $0.id == .agents })
+    }
+
+    private var closedStrip: ClosedStripLayout? {
+        guard vm.notchState == .closed, !vm.hideOnClosed, !coordinator.sneakPeek.show,
+              !eyeBreak.isPromptingInPanel, !closedItems.isEmpty else { return nil }
+        let occupied = showingBatteryBand || showingMusicBand || showingFaceBand
+        let notch = CGSize(width: vm.closedNotchSize.width,
+                           height: max(vm.cameraHeight, vm.effectiveClosedNotchHeight))
+        return ClosedStripLayout(items: closedItems, notch: notch,
+                                 band: occupied ? .occupied : hasPhysicalNotch ? .camera : .free)
+    }
+
     private var computedChinWidth: CGFloat {
         var chinWidth: CGFloat = vm.closedNotchSize.width
 
-        if coordinator.expandingView.type == .battery && coordinator.expandingView.show
-            && vm.notchState == .closed && Defaults[.showPowerStatusNotifications]
-        {
+        if showingBatteryBand {
             chinWidth = 640
-        } else if (!coordinator.expandingView.show || coordinator.expandingView.type == .music)
-            && vm.notchState == .closed && musicEarsActive
-            && coordinator.musicLiveActivityEnabled && !vm.hideOnClosed
-        {
-            let hasPhysicalNotch = (NSScreen.screen(withUUID: coordinator.selectedScreenUUID)?.safeAreaInsets.top ?? 0) > 0
-            if !useNotchAreaForContent || hasPhysicalNotch {
-                if useNotchAreaForContent {
-                    let art = ClosedMusicLayout.artSide(notchHeight: vm.effectiveClosedNotchHeight)
-                    chinWidth += (2 * art + 24) * musicWidth
-                } else {
-                    chinWidth += ClosedMusicLayout.earsWidth(
-                        notchHeight: vm.effectiveClosedNotchHeight, showsTitle: showsClosedTitle, presence: musicWidth)
-                }
-            } else {
+        } else if showingMusicBand {
+            if useNotchAreaForContent && !hasPhysicalNotch {
                 let art = ClosedMusicLayout.artSide(notchHeight: vm.effectiveClosedNotchHeight)
                 chinWidth += (2 * art + 24) * musicWidth
+            } else {
+                chinWidth += ClosedMusicLayout.earsWidth(
+                    notchHeight: vm.effectiveClosedNotchHeight, showsTitle: showsClosedTitle, presence: musicWidth)
             }
-        } else if !coordinator.expandingView.show && vm.notchState == .closed
-            && !musicEarsActive && Defaults[.showNotHumanFace]
-            && !vm.hideOnClosed
-        {
+        } else if showingFaceBand {
             chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
         }
 
-        return chinWidth
+        return max(chinWidth, (closedStrip?.width ?? 0) + 20)
     }
 
     var body: some View {
@@ -230,7 +244,6 @@ struct ContentView: View {
                     // panel is revealed by the island rather than faded over it.
                     .clipShape(currentNotchShape)
                     .background(alignment: .top) {
-                        let hasPhysicalNotch = (NSScreen.screen(withUUID: coordinator.selectedScreenUUID)?.safeAreaInsets.top ?? 0) > 0
                         NotchBackdropView(
                             topCornerRadius: topCornerRadius,
                             bottomCornerRadius: bottomCornerRadius + hintRadius,
@@ -245,7 +258,6 @@ struct ContentView: View {
                         .padding(.bottom, -hintDown - NotchBackdropView.magneticReserve)
                     }
                     .overlay(alignment: .top) {
-                        let hasPhysicalNotch = (NSScreen.screen(withUUID: coordinator.selectedScreenUUID)?.safeAreaInsets.top ?? 0) > 0
                         if backdropStyle == .solid
                             || (vm.notchState == .closed && hasPhysicalNotch && !glassWhenClosed)
                         {
@@ -464,9 +476,8 @@ struct ContentView: View {
                     .padding(.top, 40)
                     Spacer()
                 } else {
-                    if coordinator.expandingView.type == .battery && coordinator.expandingView.show
-                        && vm.notchState == .closed && Defaults[.showPowerStatusNotifications]
-                    {
+                    let strip = closedStrip
+                    if showingBatteryBand {
                         HStack(spacing: 0) {
                             HStack {
                                 Text(batteryModel.statusText)
@@ -494,20 +505,18 @@ struct ContentView: View {
                       } else if coordinator.sneakPeek.show && Defaults[.inlineHUD] && (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && vm.notchState == .closed {
                           InlineHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon, hoverAnimation: $isHovering, gestureProgress: $gestureProgress)
                               .transition(.opacity)
-                      } else if (!coordinator.expandingView.show || coordinator.expandingView.type == .music) && vm.notchState == .closed && musicEarsActive && coordinator.musicLiveActivityEnabled && !vm.hideOnClosed {
+                      } else if showingMusicBand {
                           MusicLiveActivity()
                               .frame(alignment: .center)
                               .transition(musicEarsArriving ? .identity : .closedContent(reduce: reduceMotion))
-                      } else if !coordinator.expandingView.show && vm.notchState == .closed && !musicEarsActive && Defaults[.showNotHumanFace] && !vm.hideOnClosed  {
+                      } else if showingFaceBand {
                           BoringFaceAnimation()
                               .transition(.closedContent(reduce: reduceMotion))
                        } else if vm.notchState == .open {
                            BoringHeader()
-                               .frame(height: PanelLayout.headerHeight(notchHeight: vm.effectiveClosedNotchHeight))
                                .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
                                .transition(.islandContent(delay: UmbarMotion.headerDelay, reduce: reduceMotion))
-                       } else {
-                           // Keep the idle row and the layers below it the same width.
+                       } else if strip == nil {
                            Color.clear.frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
                        }
 
@@ -548,10 +557,8 @@ struct ContentView: View {
                           }
                       }
 
-                      // F19: live activities grow the closed island downward.
-                      if vm.notchState == .closed && !coordinator.sneakPeek.show && !vm.hideOnClosed
-                          && !eyeBreak.isPromptingInPanel && !closedItems.isEmpty {
-                          LiveActivityClosedStrip(items: closedItems, notchWidth: vm.closedNotchSize.width)
+                      if let strip {
+                          LiveActivityClosedStrip(layout: strip, reduceMotion: reduceMotion)
                               .transition(.opacity)
                       }
                   }
@@ -650,7 +657,7 @@ struct ContentView: View {
                 .opacity(musicContent)
                 .frame(width: art * musicWidth)
 
-            if useNotchAreaForContent {
+            if useNotchAreaForContent && !hasPhysicalNotch {
                 // Utilize the center notch space for the song title with zero black camera box.
                 let centerTitleWidth = max(120, vm.closedNotchSize.width - 16)
                 if titled {

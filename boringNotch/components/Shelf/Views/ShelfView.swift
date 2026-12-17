@@ -62,15 +62,15 @@ struct ShelfView: View {
             )
             .overlay {
                 content
-                    .padding()
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+                    .padding(.bottom, 24)
             }
-            // On the frame's bottom edge, not in the strip, so the items keep
-            // their place. 4 pt above centred: 8 pt to the island's edge
-            // below, and still clear of a tile's bottom padding above.
+            // Keep the undo chip clear of file names and the bottom edge.
             .overlay(alignment: .bottom) {
                 ShelfMoveUndoChip(model: tvm.moveUndo, fixture: undoChipFixture)
                     .padding(.horizontal, 40)
-                    .offset(y: ShelfMoveUndoChip.height / 2 - 1.5 - 4)
+                    .offset(y: PanelLayout.bottomInset - 6)
             }
             .transaction { transaction in
                 transaction.animation = vm.animation

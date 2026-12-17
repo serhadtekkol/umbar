@@ -298,7 +298,7 @@ struct ClipboardItemCard: View {
             Text(Self.collapsed(text))
                 .font(.system(size: 12))
                 .foregroundStyle(PageTokens.textPrimary)
-                .lineLimit(6)
+                .lineLimit(4)
                 .multilineTextAlignment(.leading)
         case .url(let link):
             let parts = Self.linkParts(link)
@@ -390,7 +390,7 @@ struct ClipboardPermissionCard: View {
     let openSettings: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             Label(String(localized: "clipboard.permission.title", defaultValue: "Permission needed"),
                   systemImage: "lock")
                 .font(.system(size: 12, weight: .semibold))

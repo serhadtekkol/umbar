@@ -77,6 +77,7 @@ enum AgentsBridge {
     /// The writer rewrites at least every 5 s; three missed beats is dead.
     static let staleAfter: TimeInterval = 15
     static let flashDuration: TimeInterval = 5
+    static let doneDuration: TimeInterval = 60
 
     /// `~/Library/Application Support/UmayWorks/notch.json`. umbar is not
     /// sandboxed, so this is the user's real Application Support.
@@ -148,13 +149,15 @@ enum AgentsBridge {
 struct AgentsChangeTracker: Equatable, Sendable {
     private var states: [UUID: AgentState]?
     private var lastFlash: AgentFlash?
+    private var events: [UUID: Date] = [:]
 
     struct Change: Equatable, Sendable {
         var newQuestions: [AgentItem] = []
         var newFlash: AgentFlash?
+        var indicator: AgentIndicator?
     }
 
-    mutating func update(_ snapshot: AgentsSnapshot?) -> Change {
+    mutating func update(_ snapshot: AgentsSnapshot?, now: Date = .now) -> Change {
         guard let snapshot else {
             self = AgentsChangeTracker()
             return Change()
@@ -165,17 +168,50 @@ struct AgentsChangeTracker: Equatable, Sendable {
             // The heartbeat rewrites the same flash; only a different one announces.
             if let flash = snapshot.flash, flash != lastFlash { change.newFlash = flash }
         }
+        // Seed from the writer's state dates. After launch use the local time
+        // of a transition, even if the writer kept the task's original date.
+        var dates: [UUID: Date] = [:]
+        for item in snapshot.items {
+            let changed = states != nil && states?[item.id] != item.state
+            dates[item.id] = changed || change.newFlash?.id == item.id
+                ? now : (events[item.id] ?? min(item.since, now))
+        }
+        events = dates
+        change.indicator = AgentIndicator.current(snapshot, events: dates, now: now)
         states = Dictionary(snapshot.items.map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a })
         lastFlash = snapshot.flash
         return change
     }
 }
 
+/// One aggregate state and the most recent project in that state. Neither
+/// a heartbeat nor reopening the island restarts the colour or done window.
+struct AgentIndicator: Equatable, Sendable {
+    let state: AgentState
+    let project: String
+    let activeCount: Int
+    let stateCount: Int
+    let highlighted: Bool
+
+    static func current(_ snapshot: AgentsSnapshot, events: [UUID: Date], now: Date) -> Self? {
+        func date(_ item: AgentItem) -> Date { events[item.id] ?? item.since }
+        let visible = snapshot.items.filter {
+            $0.state != .idle && ($0.state != .done || now.timeIntervalSince(date($0)) < AgentsBridge.doneDuration)
+        }
+        guard let first = visible.min(by: { lhs, rhs in
+            if lhs.state != rhs.state { return lhs.state < rhs.state }
+            if date(lhs) != date(rhs) { return date(lhs) > date(rhs) }
+            return lhs.index < rhs.index
+        }) else { return nil }
+        return Self(state: first.state, project: first.project.isEmpty ? first.tool : first.project,
+                    activeCount: visible.filter { $0.state != .done }.count,
+                    stateCount: visible.filter { $0.state == first.state }.count,
+                    highlighted: first.state == .question || now.timeIntervalSince(date(first)) < AgentsBridge.flashDuration)
+    }
+}
+
 extension LiveActivity {
-    /// The "<project> bitti/başladı" glance: a live-activity strip item under
-    /// the closed island for `AgentsBridge.flashDuration`, and in the Şimdi
-    /// row only as long (`expiresAt` equals `stripUntil`); the Ajanlar tab
-    /// lists the tab after that.
+    /// Short note on Şimdi. The closed island uses AgentIndicator instead.
     /// The id is per tab, so a quick second flash replaces the first.
     static func agentFlash(item: AgentItem, text: String, now: Date) -> LiveActivity {
         let until = now.addingTimeInterval(AgentsBridge.flashDuration)

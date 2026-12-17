@@ -89,7 +89,7 @@ struct TodayColumnContent: View {
     }
 
     private var column: some View {
-        VStack(alignment: .leading, spacing: PageTokens.s) {
+        VStack(alignment: .leading, spacing: 4) {
             switch agenda {
             case .off:
                 EmptyView()
@@ -103,7 +103,7 @@ struct TodayColumnContent: View {
                         .font(.system(size: 12))
                         .foregroundStyle(PageTokens.textSecondary)
                 } else {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 2) {
                         ForEach(items.prefix(Self.rowLimit)) { TodayRow(event: $0) }
                     }
                 }
@@ -117,7 +117,6 @@ struct TodayColumnContent: View {
                     }
                     if privacy.isActive { PrivacyUsageRow(usage: privacy) }
                 }
-                .padding(.top, agenda == .off ? 0 : 4)
             }
         }
         .frame(width: Self.width, alignment: .topLeading)
@@ -186,7 +185,7 @@ private struct TodayRow: View {
                 .lineLimit(1)
                 .fixedSize()
         }
-        .frame(height: 24)
+        .frame(height: 20)
         .contentShape(Rectangle())
         .onTapGesture {
             if let url = event.calendarAppURL() { openURL(url) }

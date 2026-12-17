@@ -39,6 +39,18 @@ class BoringViewModel: NSObject, ObservableObject {
 
     @Published var notchSize: CGSize = getClosedNotchSize()
     @Published var closedNotchSize: CGSize = getClosedNotchSize()
+    #if DEBUG
+    var fixtureCameraHeight: CGFloat?
+    #endif
+
+    /// Each window follows its own display, including in multi-screen mode.
+    @MainActor var cameraHeight: CGFloat {
+        #if DEBUG
+        if let fixtureCameraHeight { return fixtureCameraHeight }
+        #endif
+        let screen = NSScreen.screen(withUUID: screenUUID ?? coordinator.selectedScreenUUID) ?? NSScreen.main
+        return screen?.safeAreaInsets.top ?? 0
+    }
     
     
     deinit {

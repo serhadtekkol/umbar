@@ -14,23 +14,23 @@ let batterySneakSize: CGSize = .init(width: 160, height: 1)
 
 let shadowPadding: CGFloat = 20
 /// Keep the window stable across pages. The tallest reference notch (45 pt)
-/// leaves 187 pt for the page, including a six-week calendar or three rows
+/// leaves 148 pt for the page, including a six-week calendar or three rows
 /// of agents. The floating switcher has its own space outside the backdrop.
-let openNotchSize: CGSize = .init(width: 760, height: 256)
+let openNotchSize: CGSize = .init(width: 760, height: 208)
 let windowSize: CGSize = .init(width: openNotchSize.width,
                               height: openNotchSize.height + PanelLayout.switcherSpace + shadowPadding)
 let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 14, bottom: 20), closed: (top: 6, bottom: 14))
 
 enum PanelLayout {
-    static let headerSpacing: CGFloat = 8
+    static let headerSpacing: CGFloat = 0
     static let sideInset: CGFloat = 16
-    static let bottomInset: CGFloat = 16
+    static let bottomInset: CGFloat = 12
     static let switcherGap: CGFloat = 8
     static let switcherHeight: CGFloat = 40
     static let switcherSpace = switcherHeight + switcherGap
 
-    static func headerHeight(notchHeight: CGFloat) -> CGFloat {
-        max(36, notchHeight)
+    static func headerHeight(cameraHeight: CGFloat, hasStatus: Bool) -> CGFloat {
+        max(hasStatus ? 32 : 12, cameraHeight + 3)
     }
 }
 

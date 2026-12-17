@@ -190,11 +190,9 @@ enum PanelPageRenderer {
         vm.open()
         BoringViewCoordinator.shared.currentView = selected
 
-        // Mirrors ContentView.NotchLayout for the open state: header the
-        // notch's height, the page under it, the same insets.
+        // Match ContentView's camera clearance and page insets.
         let root = VStack(alignment: .leading, spacing: PanelLayout.headerSpacing) {
             BoringHeader()
-                .frame(height: PanelLayout.headerHeight(notchHeight: notch.height))
             page
                 .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                 .background { OverflowProbe(page: page, name: url.lastPathComponent) }
@@ -511,21 +509,26 @@ enum PanelPageRenderer {
         )
     }
 
-    /// Agent states alone and sharing the strip with two other sources.
+    /// The same status with a camera, a clear band and extra indicators.
     private static func renderAgentEars(to url: URL) {
-        let cases: [AgentIndicator] = [.question(2), .working(3)]
+        let cases = [
+            AgentIndicator(state: .question, project: "toolbarcakmasi", activeCount: 3, stateCount: 2, highlighted: true),
+            AgentIndicator(state: .working, project: "serterm-with-a-really-long-project-name", activeCount: 3, stateCount: 3, highlighted: false),
+            AgentIndicator(state: .done, project: "kanban", activeCount: 0, stateCount: 1, highlighted: false),
+        ]
         let notch = CGSize(width: 200, height: 32)
         let both = PrivacyUsage(camera: true, microphone: true, microphoneApps: [])
         let sheet = VStack(spacing: 12) {
             ForEach(Array(cases.enumerated()), id: \.offset) { _, content in
                 ClosedStripFixture(notch: notch, items: [.agents(content)])
+                ClosedStripFixture(notch: notch, items: [.agents(content)], band: .free)
             }
-            ForEach(Array(cases.enumerated()), id: \.offset) { _, content in
-                ClosedStripFixture(notch: notch, items: [.agents(content), .privacy(both), .awake])
-            }
+            ClosedStripFixture(notch: notch, items: [.agents(cases[0]), .privacy(both), .awake])
+            ClosedStripFixture(notch: notch, items: [.agents(cases[0]), .privacy(both), .awake], band: .free)
             if let download = fixtureLive().first {
                 ClosedStripFixture(notch: notch, items: [.activity(download), .timer(.idle, alerting: true),
-                                                          .agents(.question(2)), .privacy(both), .awake])
+                                                          .agents(cases[0]), .privacy(both), .awake])
+                ClosedStripFixture(notch: notch, items: [.activity(download)], band: .free)
             }
         }
         .padding(12)

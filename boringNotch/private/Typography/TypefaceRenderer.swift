@@ -138,7 +138,6 @@ enum TypefaceRenderer {
         let column = TodayColumnContent(agenda: .items(fixtureEvents()), live: [], privacy: .idle, showCalendarPage: {})
         let root = VStack(alignment: .leading, spacing: PanelLayout.headerSpacing) {
             BoringHeader()
-                .frame(height: PanelLayout.headerHeight(notchHeight: notch.height))
             NowFixture(column: column)
                 .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         }

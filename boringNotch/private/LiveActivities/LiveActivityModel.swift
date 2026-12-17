@@ -93,7 +93,9 @@ enum LiveActivityRanking {
 
     /// Activities eligible to share the closed strip with persistent indicators.
     static func stripItems(_ items: [LiveActivity], now: Date) -> [LiveActivity] {
-        panelItems(items, now: now).filter { $0.stripUntil.map { $0 > now } ?? true }
+        panelItems(items, now: now).filter { item in
+            item.kind != .agent && (item.stripUntil.map { $0 > now } ?? true)
+        }
     }
 
     /// The earliest moment a visible item will disappear, so the owner can
@@ -115,22 +117,6 @@ enum LiveActivityRanking {
 
 // MARK: - Closed island
 
-enum AgentIndicator: Equatable {
-    case question(Int)
-    case working(Int)
-
-    init?(snapshot: AgentsSnapshot?) {
-        guard let snapshot else { return nil }
-        if snapshot.count(.question) > 0 {
-            self = .question(snapshot.count(.question))
-        } else if snapshot.count(.working) > 0 {
-            self = .working(snapshot.count(.working))
-        } else {
-            return nil
-        }
-    }
-}
-
 /// Identity belongs to the source, so a changing clock or byte count
 /// never displaces a more recent arrival.
 enum ClosedStripItem: Identifiable, Equatable {
@@ -143,15 +129,14 @@ enum ClosedStripItem: Identifiable, Equatable {
 
     enum ID: Hashable {
         case activity(String, Date)
-        case asking, working, awake, network, alert, timer, focus
+        case agents, awake, network, alert, timer, focus
         case privacy(camera: Bool, microphone: Bool)
     }
 
     var id: ID {
         switch self {
         case .activity(let item): .activity(item.id, item.startedAt)
-        case .agents(.question): .asking
-        case .agents(.working): .working
+        case .agents: .agents
         case .privacy(let usage): .privacy(camera: usage.camera, microphone: usage.microphone)
         case .awake: .awake
         case .network: .network
@@ -164,7 +149,7 @@ enum ClosedStripItem: Identifiable, Equatable {
     var chipWidth: CGFloat? {
         switch self {
         case .activity: nil
-        case .agents: 56
+        case .agents: 184
         case .privacy(let usage): usage.camera && usage.microphone ? 52 : 32
         case .awake: 32
         case .network: 116
@@ -198,5 +183,50 @@ enum ClosedStripItem: Identifiable, Equatable {
             rows.append(row)
         }
         return rows
+    }
+}
+
+/// The view and the chin use the same width. A physical camera gets a
+/// protected gap, a music/battery row owns its band, and an unobstructed
+/// menu bar can use the first packed row directly.
+struct ClosedStripLayout {
+    enum Band { case camera, occupied, free }
+    let band: Band
+    let notch: CGSize
+    let ears: AgentIndicator?
+    let rows: [[ClosedStripItem]]
+    let extra: Int
+    let width: CGFloat
+    static let earWidth: CGFloat = 112
+
+    init(items: [ClosedStripItem], notch: CGSize, band: Band) {
+        self.band = band
+        self.notch = notch
+        var remaining = items
+        var agent: AgentIndicator?
+        if let index = remaining.firstIndex(where: { $0.id == .agents }),
+           case .agents(let value) = remaining.remove(at: index) {
+            if band == .camera {
+                agent = value
+            } else {
+                // Keep the live status visible even when two downloads arrive.
+                remaining.insert(.agents(value), at: 0)
+            }
+        }
+        ears = agent
+        let base = max(0, notch.width - 20)
+        let capacity = band == .free ? max(base, 320) : max(base, 224)
+        let packed = ClosedStripItem.rows(remaining, width: capacity)
+        rows = packed
+        let overflow = remaining.count - packed.flatMap { $0 }.count
+        extra = overflow
+        var required = agent == nil ? base : notch.width + 2 * Self.earWidth
+        for (index, row) in packed.enumerated() {
+            let chips = row.compactMap(\.chipWidth)
+            let line = chips.isEmpty ? min(252, capacity) : chips.reduce(0, +) + CGFloat(chips.count - 1) * 4
+            let more: CGFloat = index == packed.count - 1 && overflow > 0 ? 36 : 0
+            required = max(required, min(capacity, line + more))
+        }
+        width = required
     }
 }

@@ -11307,13 +11307,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows the agent tabs open in UmayWorks, and shows which ones are asking or working below the closed notch. It only reads what UmayWorks publishes; nothing is sent anywhere."
+            "value": "Shows open UmayWorks tabs and their status in the closed island. Only data published by UmayWorks is read. Nothing is sent anywhere."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "UmayWorks'te açık ajan sekmelerini, kapalı çentiğin altında da hangilerinin soru sorduğunu ya da çalıştığını gösterir. Yalnızca UmayWorks'ün yayımladığını okur; hiçbir yere bir şey gönderilmez."
+            "value": "UmayWorks'te açık ajan sekmelerini ve kapalı adada ajanların durumunu gösterir. Yalnızca UmayWorks'ün yayımladığı veriler okunur. Hiçbir yere veri gönderilmez."
           }
         }
       }

@@ -15,22 +15,14 @@ struct BoringHeader: View {
     @Default(.useNotchAreaForContent) private var useNotchAreaForContent
 
     var body: some View {
-        HStack(spacing: 0) {
-            let selected = PanelTab.isOn(coordinator.currentView) ? coordinator.currentView : .home
-            if let tab = PanelTab.all.first(where: { $0.view == selected }) {
-                Text(tab.label)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(PageTokens.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityAddTraits(.isHeader)
-            }
-
-            if vm.notchState == .open,
-               !useNotchAreaForContent && (NSScreen.screen(withUUID: coordinator.selectedScreenUUID)?.safeAreaInsets.top ?? 0) > 0
-            {
+        let hud = isHUDType(coordinator.sneakPeek.type) && coordinator.sneakPeek.show && Defaults[.showOpenNotchHUD]
+        let battery = Defaults[.showBatteryIndicator] && batteryModel.hasBattery
+        ZStack {
+            Color.clear
+            if !useNotchAreaForContent && vm.cameraHeight > 0 {
                 Rectangle()
                     .fill(.black)
-                    .frame(width: vm.closedNotchSize.width)
+                    .frame(width: vm.closedNotchSize.width, height: vm.cameraHeight)
                     .mask {
                         NotchShape()
                     }
@@ -38,11 +30,11 @@ struct BoringHeader: View {
 
             HStack(spacing: 4) {
                 if vm.notchState == .open {
-                    if isHUDType(coordinator.sneakPeek.type) && coordinator.sneakPeek.show && Defaults[.showOpenNotchHUD] {
+                    if hud {
                         OpenNotchHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon)
                             .transition(.scale(scale: 0.8).combined(with: .opacity))
                     } else {
-                        if Defaults[.showBatteryIndicator] && batteryModel.hasBattery {
+                        if battery {
                             BoringBatteryView(
                                 batteryWidth: 30,
                                 isCharging: batteryModel.isCharging,
@@ -65,6 +57,7 @@ struct BoringHeader: View {
             .opacity(vm.notchState == .closed ? 0 : 1)
             .zIndex(2)
         }
+        .frame(height: PanelLayout.headerHeight(cameraHeight: vm.cameraHeight, hasStatus: hud || battery))
         .foregroundColor(.gray)
         .environmentObject(vm)
     }
