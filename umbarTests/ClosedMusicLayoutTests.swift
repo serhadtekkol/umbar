@@ -140,3 +140,81 @@ struct ClosedMusicPresenceTests {
         #expect(!r8)
     }
 }
+
+@Suite("ClosedMusicLayout agent ear", .timeLimit(.minutes(1)))
+struct ClosedMusicAgentEarTests {
+    @Test func theGlyphWidensBothEarsByItsSlot() {
+        let plain = ClosedMusicLayout.earsWidth(notchHeight: 32, showsTitle: false)
+        let glyph = ClosedMusicLayout.earsWidth(notchHeight: 32, showsTitle: false, agent: .glyph)
+        #expect(glyph - plain == 2 * ClosedMusicLayout.agentGlyphSlot)
+    }
+
+    @Test func withTheNameTheAgentAddsNothing() {
+        let titled = ClosedMusicLayout.earsWidth(notchHeight: 45, showsTitle: true)
+        #expect(ClosedMusicLayout.earsWidth(notchHeight: 45, showsTitle: true, agent: .glyph) == titled)
+        #expect(ClosedMusicLayout.earsWidth(notchHeight: 45, showsTitle: true, agent: .label) == titled)
+    }
+
+    @Test func theLabelBorrowsTheNamesWidth() {
+        #expect(ClosedMusicLayout.earsWidth(notchHeight: 32, showsTitle: false, agent: .label)
+            == ClosedMusicLayout.earsWidth(notchHeight: 32, showsTitle: true))
+    }
+}
+
+@Suite("ClosedMusicAgentLabel", .timeLimit(.minutes(1)))
+struct ClosedMusicAgentLabelTests {
+    private func agent(_ state: AgentState, _ project: String = "kanban", highlighted: Bool = true) -> AgentIndicator {
+        AgentIndicator(state: state, project: project, activeCount: 1, stateCount: 1, highlighted: highlighted)
+    }
+
+    @Test func anArrivalShowsTheNameUntilItsTokenIsDue() {
+        var l = ClosedMusicAgentLabel()
+        let token = l.indicatorChanged(from: nil, to: agent(.working))
+        #expect(token != nil)
+        #expect(l.showing)
+        let due = l.hideDue(token: token!)
+        #expect(due)
+        #expect(!l.showing)
+    }
+
+    @Test func settlingIsNotAnEvent() {
+        var l = ClosedMusicAgentLabel()
+        let token = l.indicatorChanged(from: agent(.done), to: agent(.done, highlighted: false))
+        #expect(token == nil)
+        #expect(!l.showing)
+    }
+
+    @Test func anOldStatusDoesNotAnnounceItself() {
+        var l = ClosedMusicAgentLabel()
+        #expect(l.indicatorChanged(from: nil, to: agent(.done, highlighted: false)) == nil)
+    }
+
+    @Test func aSecondEventKeepsTheNameForItsOwnThreeSeconds() {
+        var l = ClosedMusicAgentLabel()
+        let first = l.indicatorChanged(from: nil, to: agent(.working))!
+        let second = l.indicatorChanged(from: agent(.working), to: agent(.question))!
+        let staleFired = l.hideDue(token: first)
+        #expect(!staleFired)
+        #expect(l.showing)
+        let fired = l.hideDue(token: second)
+        #expect(fired)
+    }
+
+    @Test func aQuestionDoesNotPinTheName() {
+        var l = ClosedMusicAgentLabel()
+        let token = l.indicatorChanged(from: nil, to: agent(.question))!
+        _ = l.hideDue(token: token)
+        // Still asking, still highlighted: no new label.
+        #expect(l.indicatorChanged(from: agent(.question), to: agent(.question)) == nil)
+        #expect(!l.showing)
+    }
+
+    @Test func theAgentLeavingTakesTheNameAway() {
+        var l = ClosedMusicAgentLabel()
+        let token = l.indicatorChanged(from: nil, to: agent(.done))!
+        #expect(l.indicatorChanged(from: agent(.done), to: nil) == nil)
+        #expect(!l.showing)
+        let fired = l.hideDue(token: token)
+        #expect(!fired)
+    }
+}

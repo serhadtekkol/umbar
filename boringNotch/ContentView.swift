@@ -84,6 +84,9 @@ struct ContentView: View {
     /// notch on their own values, so the closed-content transition (made
     /// for the panel folding) stays out of the way.
     @State private var musicEarsArriving = false
+    /// The agent's project name over the right music ear, for a few
+    /// seconds after it starts, finishes or asks.
+    @State private var musicAgentLabel = ClosedMusicAgentLabel()
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
@@ -190,12 +193,14 @@ struct ContentView: View {
     }
 
     private var closedStrip: ClosedStripLayout? {
+        // With music the agent lives in the ears (musicAgent), not a row below.
+        let items = showingMusicBand ? closedItems.filter { $0.id != .agents } : closedItems
         guard vm.notchState == .closed, !vm.hideOnClosed, !coordinator.sneakPeek.show,
-              !eyeBreak.isPromptingInPanel, !closedItems.isEmpty else { return nil }
+              !eyeBreak.isPromptingInPanel, !items.isEmpty else { return nil }
         let occupied = showingBatteryBand || showingMusicBand || showingFaceBand
         let notch = CGSize(width: vm.closedNotchSize.width,
                            height: max(vm.cameraHeight, vm.effectiveClosedNotchHeight))
-        return ClosedStripLayout(items: closedItems, notch: notch,
+        return ClosedStripLayout(items: items, notch: notch,
                                  band: occupied ? .occupied : hasPhysicalNotch ? .camera : .free)
     }
 
@@ -210,7 +215,8 @@ struct ContentView: View {
                 chinWidth += (2 * art + 24) * musicWidth
             } else {
                 chinWidth += ClosedMusicLayout.earsWidth(
-                    notchHeight: vm.effectiveClosedNotchHeight, showsTitle: showsClosedTitle, presence: musicWidth)
+                    notchHeight: vm.effectiveClosedNotchHeight, showsTitle: showsClosedTitle,
+                    agent: musicAgentEar, presence: musicWidth)
             }
         } else if showingFaceBand {
             chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
@@ -312,6 +318,7 @@ struct ContentView: View {
                     .onReceive(musicManager.$isPlaying.removeDuplicates()) { playing in
                         musicPlaybackChanged(playing)
                     }
+                    .onChange(of: closedAgent) { old, new in agentChanged(from: old, to: new) }
                     .contentShape(Rectangle())
                     .onHover { hovering in
                         handleHover(hovering)
@@ -635,10 +642,57 @@ struct ContentView: View {
             notchHeight: vm.effectiveClosedNotchHeight, inlinePeekShowing: inlineMusicPeekShowing)
     }
 
+    /// The agent indicator on the closed island (`ClosedStripSources` has
+    /// applied the setting), whatever is playing.
+    private var closedAgent: AgentIndicator? {
+        for case .agents(let value) in closedItems { return value }
+        return nil
+    }
+
+    /// The agent in the music ears; nil when no music ears.
+    private var musicAgent: AgentIndicator? {
+        showingMusicBand ? closedAgent : nil
+    }
+
+    private var musicAgentEar: ClosedMusicLayout.AgentEar {
+        guard musicAgent != nil else { return .none }
+        // The inline sneak peek uses the space the label would.
+        return musicAgentLabel.showing && !inlineMusicPeekShowing ? .label : .glyph
+    }
+
+    private func agentChanged(from old: AgentIndicator?, to new: AgentIndicator?) {
+        let wasShowing = musicAgentLabel.showing
+        var next = musicAgentLabel
+        let token = next.indicatorChanged(from: old, to: new)
+        swapAgentLabel(next, changes: next.showing != wasShowing)
+        guard let token else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + ClosedMusicAgentLabel.duration) {
+            var due = musicAgentLabel
+            guard due.hideDue(token: token) else { return }
+            swapAgentLabel(due, changes: true)
+        }
+    }
+
+    /// The label and the spectrum swap on the ear spring; under Reduce
+    /// Motion at once, since the ears may also change width.
+    private func swapAgentLabel(_ next: ClosedMusicAgentLabel, changes: Bool) {
+        guard changes else { musicAgentLabel = next; return }
+        if reduceMotion {
+            withTransaction(noAnimation) { musicAgentLabel = next }
+        } else {
+            withAnimation(UmbarMotion.ear()) { musicAgentLabel = next }
+        }
+    }
+
     @ViewBuilder
     func MusicLiveActivity() -> some View {
         let art = ClosedMusicLayout.artSide(notchHeight: vm.effectiveClosedNotchHeight)
         let titled = showsClosedTitle
+        let agent = musicAgent
+        let agentEar = musicAgentEar
+        let side = ClosedMusicLayout.sideExtra(showsTitle: titled, agent: agentEar)
+        // No camera: the name and the agent take the middle of the island.
+        let centerContent = useNotchAreaForContent && !hasPhysicalNotch
         // Folds toward the notch with the ears; under Reduce Motion only
         // the opacity changes.
         let artScale = reduceMotion ? 1 : 0.5 + 0.5 * musicContent
@@ -657,18 +711,37 @@ struct ContentView: View {
                 .opacity(musicContent)
                 .frame(width: art * musicWidth)
 
-            if useNotchAreaForContent && !hasPhysicalNotch {
+            if centerContent {
                 // Utilize the center notch space for the song title with zero black camera box.
+                // The agent's glyph takes the trailing end, its name the
+                // whole space for a few seconds, so the island keeps its width.
                 let centerTitleWidth = max(120, vm.closedNotchSize.width - 16)
-                if titled {
-                    ClosedSongTitle(title: musicManager.songTitle, reduceMotion: reduceMotion, width: centerTitleWidth)
-                        .padding(.horizontal, ClosedMusicLayout.titleGap)
-                        .opacity(musicContent)
-                        .frame(width: (centerTitleWidth + 2 * ClosedMusicLayout.titleGap) * musicWidth, alignment: .leading)
-                        .clipped()
-                } else {
-                    Color.clear.frame(width: (vm.closedNotchSize.width - 20) * musicWidth)
+                let centerWidth = titled ? centerTitleWidth : vm.closedNotchSize.width - 20 - 2 * ClosedMusicLayout.titleGap
+                let glyphSlot = agentEar == .glyph ? ClosedMusicLayout.agentGlyphSlot : 0
+                Group {
+                    if agentEar == .label, let agent {
+                        ClosedMusicAgentNote(agent: agent, reduceMotion: reduceMotion, width: centerWidth)
+                            .transition(.opacity)
+                    } else {
+                        HStack(spacing: 0) {
+                            if titled {
+                                ClosedSongTitle(title: musicManager.songTitle, reduceMotion: reduceMotion,
+                                                width: centerWidth - glyphSlot)
+                            } else {
+                                Color.clear.frame(width: centerWidth - glyphSlot)
+                            }
+                            if agentEar == .glyph, let agent {
+                                ClosedMusicAgentGlyph(agent: agent, reduceMotion: reduceMotion)
+                                    .frame(width: glyphSlot, alignment: .trailing)
+                            }
+                        }
+                        .transition(.opacity)
+                    }
                 }
+                .padding(.horizontal, ClosedMusicLayout.titleGap)
+                .opacity(musicContent)
+                .frame(width: (centerWidth + 2 * ClosedMusicLayout.titleGap) * musicWidth, alignment: .leading)
+                .clipped()
             } else {
                 if titled {
                     // Folds from its trailing end, so it stays beside the art
@@ -680,6 +753,9 @@ struct ContentView: View {
                         .frame(width: ClosedMusicLayout.titleExtra(showsTitle: true) * musicWidth, alignment: .leading)
                         .clipped()
                         .transition(.opacity)
+                } else if side > 0 {
+                    // Mirrors the agent's glyph or name in the right ear.
+                    Color.clear.frame(width: side * musicWidth)
                 }
 
                 Color.clear.frame(width: ClosedMusicLayout.earGap * musicWidth)
@@ -737,9 +813,27 @@ struct ContentView: View {
 
                 // The right ear mirrors the name's width, so the island stays
                 // centred on the camera; the spectrum keeps the outer edge.
-                if titled {
+                // The agent's glyph and name live in this space.
+                if side > 0 {
                     Color.clear
-                        .frame(width: ClosedMusicLayout.titleExtra(showsTitle: true) * musicWidth)
+                        .frame(width: side * musicWidth)
+                        .overlay(alignment: .trailing) {
+                            if agentEar == .glyph, let agent {
+                                ClosedMusicAgentGlyph(agent: agent, reduceMotion: reduceMotion)
+                                    .padding(.trailing, ClosedMusicLayout.agentGlyphSlot - 12)
+                                    .opacity(musicContent)
+                                    .transition(.opacity)
+                            }
+                        }
+                        // Over this space and the spectrum's slot, which it
+                        // takes for its few seconds.
+                        .overlay(alignment: .leading) {
+                            if agentEar == .label, let agent {
+                                ClosedMusicAgentNote(agent: agent, reduceMotion: reduceMotion, width: side + art)
+                                    .opacity(musicContent)
+                                    .transition(.opacity)
+                            }
+                        }
                         .transition(.opacity)
                 }
             }
@@ -768,7 +862,7 @@ struct ContentView: View {
                 height: art,
                 alignment: .center
             )
-            .opacity(musicContent)
+            .opacity(agentEar == .label && !centerContent ? 0 : musicContent)
             .frame(width: max(0, art + gestureProgress / 2) * musicWidth)
         }
         .frame(
