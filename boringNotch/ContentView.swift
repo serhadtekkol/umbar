@@ -268,8 +268,14 @@ struct ContentView: View {
                     // Behind the island, so a badge slides out from under the
                     // notch edge instead of fading in on top of it.
                     .background(alignment: .topTrailing) {
-                        PrivacyClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
-                        CaffeinateClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
+                        // An explicit trailing stack, like the leading one below.
+                        ZStack(alignment: .topTrailing) {
+                            // Drawn first: the outermost ear, its black runs under the ones it sits beyond.
+                            AgentsClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight,
+                                              musicEarsOut: musicEarsActive)
+                            PrivacyClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
+                            CaffeinateClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
+                        }
                     }
                     .background(alignment: .topLeading) {
                         // An explicit leading stack: the builder's implicit one

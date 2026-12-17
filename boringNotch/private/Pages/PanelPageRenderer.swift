@@ -78,6 +78,12 @@ enum PanelPageRenderer {
                 render(mirrorFixture(state), selected: .mirror, notch: notch,
                        to: out.appendingPathComponent("page-mirror-\(state)-\(tag).png"))
             }
+            // Ajanlar: not running, running with no tabs, and a long list
+            // (a long project name, a question, quotas) that must scroll.
+            render(AgentsPageContent(snapshot: nil, onSelect: { _ in }), selected: .agents, notch: notch,
+                   to: out.appendingPathComponent("page-agents-notrunning-\(tag).png"))
+            render(AgentsPageContent(snapshot: agentsFixture(items: false), onSelect: { _ in }), selected: .agents, notch: notch,
+                   to: out.appendingPathComponent("page-agents-notabs-\(tag).png"))
             for (state, ghosts) in undoChipFixtures() {
                 render(ShelfPage(clipboard: ClipboardHistoryModel(fixture: []), undoChipFixture: ghosts, section: .files),
                        selected: .shelf, notch: notch,
@@ -85,6 +91,7 @@ enum PanelPageRenderer {
             }
         }
         renderDragPreview(to: out.appendingPathComponent("shelf-drag-preview.png"))
+        renderAgentEars(to: out.appendingPathComponent("closed-agents-ears.png"))
         EyeBreakBannerRenderer.renderPages(to: out)
         exit(0)
     }
@@ -100,6 +107,7 @@ enum PanelPageRenderer {
                 system: { SysStatsRow(snapshot: fixtureSystem()) }
         case .tools: ToolsPage()
         case .mirror: mirrorFixture(.live)
+        case .agents: AgentsPageContent(snapshot: agentsFixture(), onSelect: { _ in }, now: agentsFixtureNow)
         }
     }
 
@@ -472,6 +480,77 @@ enum PanelPageRenderer {
                     thermal: .serious,
                     topApps: [SysAppUsage(name: "Adobe Premiere Pro 2026 (Beta)", cpu: 6.12),
                               SysAppUsage(name: "Google Chrome", cpu: 1.48)])
+    }
+
+    private static let agentsFixtureNow = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private static func agentsFixture(items: Bool = true) -> AgentsSnapshot {
+        let now = agentsFixtureNow
+        func item(_ index: Int, _ project: String, _ state: AgentState, _ detail: String, model: String? = "Opus 5.5",
+                  tool: String = "Claude", minutes: Double) -> AgentItem {
+            AgentItem(id: UUID(), index: index, project: project, tool: tool, model: model, state: state,
+                      detail: detail, since: now.addingTimeInterval(-minutes * 60))
+        }
+        let list = [
+            item(2, "toolbarcakmasi", .question, "Soru: Planı onaylıyor musun?", minutes: 2),
+            item(1, "serterm-with-a-really-long-project-name-that-truncates", .working,
+                 "Düzenliyor: Notch.swift", minutes: 14),
+            item(4, "kanban", .working, "Komut: xcodebuild test -scheme umbarTests -destination platform=macOS", model: nil,
+                 tool: "Antigravity", minutes: 0.2),
+            item(3, "dotfiles", .done, "Bitti: README güncellendi", minutes: 75),
+            item(5, "notes", .idle, "Bekliyor", minutes: 300),
+        ]
+        return AgentsSnapshot(
+            pid: 1, updatedAt: now, items: items ? list : [], flash: nil,
+            quotas: items ? [
+                AgentQuota(title: "Claude", gauges: [AgentGauge(label: "5 saat", remaining: 0.42, tooltip: nil),
+                                                     AgentGauge(label: "Hafta", remaining: 0.18, tooltip: nil)]),
+            ] : []
+        )
+    }
+
+    /// The closed agent ear in each state beside a stand-in island, on one sheet.
+    private static func renderAgentEars(to url: URL) {
+        let item = agentsFixture().items[1]
+        let cases: [AgentEarContent] = [.question(2), .working(3), .flash(project: item.project, text: "bitti", state: .done)]
+        let height: CGFloat = 32
+        let sheet = VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(cases.enumerated()), id: \.offset) { _, content in
+                Rectangle().fill(.black)
+                    .frame(width: 200, height: height)
+                    .background(alignment: .topTrailing) {
+                        AgentsClosedEar(content: content, height: height, innerWidth: 0)
+                    }
+                    .frame(width: 380, alignment: .leading)
+            }
+            // With Caffeinate and the privacy dot out: the agent ear is outermost, drawn first.
+            let both = PrivacyUsage(camera: true, microphone: true, microphoneApps: [])
+            let inner = CaffeinateClosedBadge.width(height: height)
+            ForEach(Array(cases.enumerated()), id: \.offset) { _, content in
+                Rectangle().fill(.black)
+                    .frame(width: 200, height: height)
+                    .background(alignment: .topTrailing) {
+                        ZStack(alignment: .topTrailing) {
+                            AgentsClosedEar(content: content, height: height, innerWidth: inner + PrivacyClosedEar.width)
+                            PrivacyClosedEar(usage: both, height: height, innerWidth: inner)
+                            CaffeinateClosedEar(height: height)
+                        }
+                    }
+                    .frame(width: 420, alignment: .leading)
+            }
+        }
+        .padding(12)
+        .background(Color(white: 0.85))
+        .environment(\.colorScheme, .dark)
+        let host = NSHostingView(rootView: sheet)
+        host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 
     private static func fixtureNetwork() -> NetPageSnapshot {

@@ -27,6 +27,7 @@ struct TabSelectionView: View {
     @Default(.focusTimerEnabled) private var focusOn
     @Default(.eyeBreakEnabled) private var eyeBreakOn
     @Default(.mirrorEnabled) private var mirrorOn
+    @Default(.agentsTabEnabled) private var agentsOn
 
     private var tabs: [PanelTab] { PanelTab.available }
 
@@ -80,7 +81,7 @@ struct TabSelectionView: View {
             }
         }
         // Any change of the selected tab moves the capsule, widens the new
-        // tab and slides the neighbours on one spring, including the ⌘1…⌘6
+        // tab and slides the neighbours on one spring, including the ⌘1…⌘7
         // shortcuts, which set the page without an animation of their own.
         .animation(UmbarMotion.tab(reduce: reduceMotion), value: shownView)
         .padding(.vertical, Self.inset)

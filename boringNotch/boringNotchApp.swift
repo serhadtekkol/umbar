@@ -267,6 +267,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 self.vm.close()
             }
         }
+        // A UmayWorks tab that starts asking shows Ajanlar for a few seconds,
+        // the screenshot pattern above: only from a closed panel, no sound,
+        // and it stays open while the pointer is on it.
+        AgentsMonitor.shared.onNewQuestion = { [weak self] _ in
+            guard let self, Defaults[.agentsOpenOnQuestion], self.vm.notchState == .closed,
+                  // UmayWorks in front: the user can already see the question.
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier != AgentsMonitor.shared.snapshot?.pid
+            else { return }
+            self.vm.open()
+            self.coordinator.currentView = .agents
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                guard let self, self.vm.notchState == .open, self.coordinator.currentView == .agents,
+                      !self.vm.isMouseHovering(), !PanelKeyController.shared.isKey(self.vm) else { return }
+                self.vm.close()
+            }
+        }
+        AgentsMonitor.shared.start()
 
         NotificationCenter.default.addObserver(
             self,
@@ -522,7 +539,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         PanelKeyController.shared.open(target, from: source)
     }
 
-    /// ⌘1…⌘6 in a key panel (AC-1.19). A page whose feature is off does
+    /// ⌘1…⌘7 in a key panel (AC-1.19). A page whose feature is off does
     /// nothing; the window has already consumed the key, so it does not
     /// reach the app behind.
     @MainActor

@@ -279,6 +279,8 @@ struct GeneralSettings: View {
             PrivacyIndicatorSettingsSection()
 
             MirrorSettingsSection()
+
+            AgentsSettingsSection()
         }
         .toolbar {
             Button("Quit app") {

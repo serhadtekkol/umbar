@@ -32,6 +32,7 @@ public enum NotchViews: CaseIterable {
     case network
     case tools
     case mirror
+    case agents
 }
 
 enum SettingsEnum {
