@@ -3,7 +3,7 @@
 //  boringNotch
 //
 //  F25 UI: the Araçlar time card (focus timer / countdown / stopwatch behind
-//  one mode switch) and the closed-island ear with the end-of-countdown alert.
+//  one mode switch) and the closed-island chip with the end-of-countdown alert.
 //
 
 import Defaults
@@ -30,7 +30,7 @@ struct TimeToolTile: View {
     }
 
     /// A finished countdown takes the card, so opening the panel on the
-    /// pulsing ear lands on its "OK / Again".
+    /// pulsing chip lands on its "OK / Again".
     private var mode: TimeToolMode {
         if timerOn && timer.isAlerting { return .countdown }
         #if DEBUG
@@ -53,10 +53,10 @@ struct TimeToolTile: View {
             ForEach(modes, id: \.self) { m in
                 Button { storedMode = m } label: {
                     Image(systemName: Self.symbol(m))
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(isLive(m) ? PageTokens.live
                                          : m == mode ? PageTokens.textPrimary : PageTokens.textSecondary)
-                        .frame(width: 22, height: 18)
+                        .frame(width: 26, height: 24)
                         .background(Capsule().fill(m == mode ? PageTokens.raisedStrong : .clear))
                         // The dot carries "counting" on its own: in the panel
                         // the outline "timer" and "stopwatch" glyphs draw
@@ -124,7 +124,7 @@ private struct TimerClockText: View {
 
 private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-        Image(systemName: symbol).font(.system(size: 10, weight: .bold))
+        Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
     }
     .buttonStyle(ToolChipStyle())
     .help(help)
@@ -179,8 +179,10 @@ struct CountdownTile: View {
             } else if let own {
                 HStack(spacing: 4) {
                     TimerClockText(state: own)
-                        .umbarFont(.numeric, size: 15, weight: 600)
+                        .umbarFont(.numeric, size: 24, weight: 600)
                         .foregroundStyle(PageTokens.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     Spacer(minLength: 4)
                     if own.isPaused {
                         iconButton("play.fill", help: String(localized: "focus.help.resume", defaultValue: "Resume")) { service.resume() }
@@ -264,8 +266,10 @@ struct StopwatchTile: View {
             if let own {
                 HStack(spacing: 4) {
                     TimerClockText(state: own)
-                        .umbarFont(.numeric, size: 15, weight: 600)
+                        .umbarFont(.numeric, size: 20, weight: 600)
                         .foregroundStyle(PageTokens.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     Spacer(minLength: 4)
                     if own.isPaused {
                         iconButton("play.fill", help: String(localized: "focus.help.resume", defaultValue: "Resume")) { service.resume() }
@@ -302,55 +306,14 @@ struct StopwatchTile: View {
 
 // MARK: - Closed island
 
-/// The timer's ear on the closed island's leading edge, in the one slot it
-/// shares with the focus timer (LeadingTimeEarPolicy picks the owner).
-struct TimerClosedBadge: View {
-    @ObservedObject private var timer = TimerService.shared
-    @ObservedObject private var focus = FocusTimerService.shared
-    @Default(.timerEnabled) private var enabled
-    let isClosed: Bool
-    let height: CGFloat
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var shown: Bool {
-        isClosed && LeadingTimeEarPolicy.owner(
-            focusActive: !focus.state.isIdle, timer: timer.state,
-            alerting: timer.isAlerting, timerEnabled: enabled) == .timer
-    }
-
-    var body: some View {
-        ZStack {
-            if shown {
-                TimerClosedEar(state: timer.state, alerting: timer.isAlerting, height: height)
-                    .transition(.ear(inward: TimerClosedEar.width(alerting: timer.isAlerting), reduce: reduceMotion))
-            }
-        }
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: shown)
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: timer.isAlerting)
-    }
-}
-
-/// The tab itself, values in, so the renderers can draw it from a fixture.
-struct TimerClosedEar: View {
+struct TimerClosedChip: View {
     let state: TimerState
     let alerting: Bool
-    let height: CGFloat
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Wider than the focus ear (48): the glyph that says which clock it is
-    /// sits before the digits. The alert widens it for its two words.
-    static func width(alerting: Bool) -> CGFloat { alerting ? 96 : 58 }
-
     var body: some View {
-        let width = Self.width(alerting: alerting)
         content
-            .umbarFont(.numeric, size: 11, weight: 600, design: .rounded)
-            .frame(width: width, height: height)
-            .background(.black, in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 8))
-            .offset(x: -width)
-            .allowsHitTesting(false)
+            .umbarFont(.numeric, size: 12, weight: 600, design: .rounded)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(alerting
                 ? String(localized: "timer.alert.title", defaultValue: "Time's up")
@@ -362,7 +325,7 @@ struct TimerClosedEar: View {
         if alerting {
             HStack(spacing: 4) {
                 Image(systemName: "bell.fill")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 11, weight: .semibold))
                     .symbolEffect(.bounce, options: .repeating, isActive: !reduceMotion)
                 Text(String(localized: "timer.alert.title", defaultValue: "Time's up"))
                     .lineLimit(1)
@@ -372,11 +335,11 @@ struct TimerClosedEar: View {
             .modifier(AlertPulse(active: !reduceMotion))
         } else {
             HStack(spacing: 3) {
-                Image(systemName: state.mode == .countdown ? "hourglass" : "stopwatch")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(state.isPaused ? Color.gray : PageTokens.live)
+                Image(systemName: state.isPaused ? "pause.fill" : (state.mode == .countdown ? "hourglass" : "stopwatch"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(state.isPaused ? PageTokens.textSecondary : PageTokens.live)
                 TimerClockText(state: state)
-                    .foregroundStyle(state.isPaused ? Color.gray : PageTokens.textPrimary)
+                    .foregroundStyle(state.isPaused ? PageTokens.textSecondary : PageTokens.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
@@ -384,7 +347,7 @@ struct TimerClosedEar: View {
     }
 }
 
-/// The alert's pulse: the ear's content breathes between full and dim while
+/// The alert's pulse: the chip's content breathes between full and dim while
 /// it shows. Off with Reduce Motion, where the bell and the words stay still.
 private struct AlertPulse: ViewModifier {
     let active: Bool

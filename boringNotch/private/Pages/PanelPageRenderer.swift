@@ -190,11 +190,9 @@ enum PanelPageRenderer {
         vm.open()
         BoringViewCoordinator.shared.currentView = selected
 
-        // Mirrors ContentView.NotchLayout for the open state: header the
-        // notch's height, the page under it, the same insets.
+        // Match ContentView's camera clearance and page insets.
         let root = VStack(alignment: .leading, spacing: PanelLayout.headerSpacing) {
             BoringHeader()
-                .frame(height: PanelLayout.headerHeight(notchHeight: notch.height))
             page
                 .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                 .background { OverflowProbe(page: page, name: url.lastPathComponent) }
@@ -205,13 +203,15 @@ enum PanelPageRenderer {
         .background(.black)
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: cornerRadiusInsets.opened.bottom,
                                           bottomTrailingRadius: cornerRadiusInsets.opened.bottom))
+        .padding(.bottom, PanelLayout.switcherSpace)
+        .overlay(alignment: .bottom) { TabSelectionView() }
         .padding(10)
         .background(Color(white: 0.85))
         .umbarTypefaceFromDefaults()
         .environmentObject(vm)
         .environment(\.colorScheme, .dark)
 
-        let size = NSSize(width: openNotchSize.width + 20, height: openNotchSize.height + 20)
+        let size = NSSize(width: openNotchSize.width + 20, height: openNotchSize.height + PanelLayout.switcherSpace + 20)
         let host = NSHostingView(rootView: root)
         host.frame = NSRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -509,33 +509,26 @@ enum PanelPageRenderer {
         )
     }
 
-    /// The closed agent ear in each state beside a stand-in island, on one sheet.
+    /// The same status with a camera, a clear band and extra indicators.
     private static func renderAgentEars(to url: URL) {
-        let cases: [AgentEarContent] = [.question(2), .working(3)]
-        let height: CGFloat = 32
-        let sheet = VStack(alignment: .leading, spacing: 12) {
+        let cases = [
+            AgentIndicator(state: .question, project: "toolbarcakmasi", activeCount: 3, stateCount: 2, highlighted: true),
+            AgentIndicator(state: .working, project: "serterm-with-a-really-long-project-name", activeCount: 3, stateCount: 3, highlighted: false),
+            AgentIndicator(state: .done, project: "kanban", activeCount: 0, stateCount: 1, highlighted: false),
+        ]
+        let notch = CGSize(width: 200, height: 32)
+        let both = PrivacyUsage(camera: true, microphone: true, microphoneApps: [])
+        let sheet = VStack(spacing: 12) {
             ForEach(Array(cases.enumerated()), id: \.offset) { _, content in
-                Rectangle().fill(.black)
-                    .frame(width: 200, height: height)
-                    .background(alignment: .topTrailing) {
-                        AgentsClosedEar(content: content, height: height, innerWidth: 0)
-                    }
-                    .frame(width: 380, alignment: .leading)
+                ClosedStripFixture(notch: notch, items: [.agents(content)])
+                ClosedStripFixture(notch: notch, items: [.agents(content)], band: .free)
             }
-            // With Caffeinate and the privacy dot out: the agent ear is outermost, drawn first.
-            let both = PrivacyUsage(camera: true, microphone: true, microphoneApps: [])
-            let inner = CaffeinateClosedBadge.width(height: height)
-            ForEach(Array(cases.enumerated()), id: \.offset) { _, content in
-                Rectangle().fill(.black)
-                    .frame(width: 200, height: height)
-                    .background(alignment: .topTrailing) {
-                        ZStack(alignment: .topTrailing) {
-                            AgentsClosedEar(content: content, height: height, innerWidth: inner + PrivacyClosedEar.width)
-                            PrivacyClosedEar(usage: both, height: height, innerWidth: inner)
-                            CaffeinateClosedEar(height: height)
-                        }
-                    }
-                    .frame(width: 420, alignment: .leading)
+            ClosedStripFixture(notch: notch, items: [.agents(cases[0]), .privacy(both), .awake])
+            ClosedStripFixture(notch: notch, items: [.agents(cases[0]), .privacy(both), .awake], band: .free)
+            if let download = fixtureLive().first {
+                ClosedStripFixture(notch: notch, items: [.activity(download), .timer(.idle, alerting: true),
+                                                          .agents(cases[0]), .privacy(both), .awake])
+                ClosedStripFixture(notch: notch, items: [.activity(download)], band: .free)
             }
         }
         .padding(12)

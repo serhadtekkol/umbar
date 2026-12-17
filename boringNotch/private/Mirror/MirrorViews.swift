@@ -56,7 +56,7 @@ struct MirrorPageContent: View {
     private static let aspect: CGFloat = 16 / 9
     private static let radius: CGFloat = PageTokens.tileRadius
 
-    private static let statusWidth: CGFloat = 150
+    private static let statusWidth: CGFloat = 192
 
     var body: some View {
         // The preview takes the page's full height and its width follows
@@ -109,7 +109,7 @@ struct MirrorPageContent: View {
     }
 
     private var placeholder: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             Image(systemName: glyph)
                 .font(.system(size: 24, weight: .regular))
                 .foregroundStyle(state == .denied ? PageTokens.danger : PageTokens.textSecondary)
@@ -126,14 +126,14 @@ struct MirrorPageContent: View {
     /// The small on/off status beside the preview. The dot always comes
     /// with the words, so it is not told by colour alone.
     private var status: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Circle()
                     .fill(state == .live ? Self.onGreen : PageTokens.textSecondary.opacity(0.5))
                     .frame(width: 7, height: 7)
                     .accessibilityHidden(true)
                 Text(statusTitle)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(PageTokens.textPrimary)
             }
             Text(statusDetail)

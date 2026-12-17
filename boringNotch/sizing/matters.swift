@@ -13,34 +13,24 @@ let downloadSneakSize: CGSize = .init(width: 65, height: 1)
 let batterySneakSize: CGSize = .init(width: 160, height: 1)
 
 let shadowPadding: CGFloat = 20
-/// design-language §4: one fixed size for every page (no layout shift when
-/// the page changes). 640 × 190 fit neither five tabs beside the notch nor a
-/// page body that is not crammed.
-let openNotchSize: CGSize = .init(width: 600, height: 174)
-let windowSize: CGSize = .init(width: openNotchSize.width, height: openNotchSize.height + shadowPadding)
+/// Keep the window stable across pages. The tallest reference notch (45 pt)
+/// leaves 148 pt for the page, including a six-week calendar or three rows
+/// of agents. The floating switcher has its own space outside the backdrop.
+let openNotchSize: CGSize = .init(width: 760, height: 208)
+let windowSize: CGSize = .init(width: openNotchSize.width,
+                              height: openNotchSize.height + PanelLayout.switcherSpace + shadowPadding)
 let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 14, bottom: 20), closed: (top: 6, bottom: 14))
 
-/// The open panel's vertical rhythm inside `openNotchSize`: the header
-/// (tab bar) on top, then the page, then the bottom inset. The page gets
-/// what is left and never more: a page taller than that is clipped at the
-/// island's bottom instead of pushing the header up (ContentView centres an
-/// oversized island in its fixed frame, so overflow used to move the tab
-/// bar and cut off the top of the selected capsule).
 enum PanelLayout {
-    /// Between the header and the page.
-    static let headerSpacing: CGFloat = 5
-    /// Left and right, on top of the corner-radius inset.
-    static let sideInset: CGFloat = 12
-    /// Under the page. More than the sides: the bottom corners make
-    /// a tiny gap read as touching the edge.
-    static let bottomInset: CGFloat = 10
+    static let headerSpacing: CGFloat = 0
+    static let sideInset: CGFloat = 16
+    static let bottomInset: CGFloat = 12
+    static let switcherGap: CGFloat = 8
+    static let switcherHeight: CGFloat = 40
+    static let switcherSpace = switcherHeight + switcherGap
 
-    /// As tall as the notch, so the tab bar sits beside it, but never
-    /// shorter than the tab bar itself: on a screen without a notch (or a
-    /// hidden one) the notch height is 0 or the 24 pt menu bar, and a 28 pt
-    /// capsule in a 24 pt row is cut off at the top of the screen.
-    static func headerHeight(notchHeight: CGFloat) -> CGFloat {
-        max(TabSelectionView.height, notchHeight)
+    static func headerHeight(cameraHeight: CGFloat, hasStatus: Bool) -> CGFloat {
+        max(hasStatus ? 32 : 12, cameraHeight + 3)
     }
 }
 

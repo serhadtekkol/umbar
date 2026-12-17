@@ -37,7 +37,7 @@ struct PrivacyCopyTests {
     @Test func indicatorDetailSaysTheMirrorHidesTheCameraDot() throws {
         let en = try Self.value("privacy.settings.enabled.detail", "en")
         let tr = try Self.value("privacy.settings.enabled.detail", "tr")
-        #expect(en.contains("While the mirror is on, the camera dot is hidden."))
-        #expect(tr.contains("Ayna açıkken kamera noktası gösterilmez."))
+        #expect(en.contains("While the mirror is on, the camera indicator is hidden."))
+        #expect(tr.contains("Ayna açıkken kamera simgesi gösterilmez."))
     }
 }

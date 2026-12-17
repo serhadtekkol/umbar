@@ -33,22 +33,34 @@ struct ToolsPage: View {
     #endif
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PageTokens.m) {
+        VStack(alignment: .leading, spacing: 4) {
             if togglesOn || btBatteryOn {
                 // F24 batteries sit with the Bluetooth tile they belong to,
                 // tighter than the gap to the tool tiles below.
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
                     if togglesOn { QuickTogglesRow() }
                     if btBatteryOn { btBatteryStrip }
                 }
             }
-            HStack(alignment: .top, spacing: PageTokens.s) {
-                if caffeinateOn { CaffeinateTile() }
-                if focusOn || timerOn { timeTile }
-                if eyeBreakOn { EyeBreakTile() }
+            if caffeinateOn || focusOn || timerOn || eyeBreakOn {
+                HStack(alignment: .top, spacing: 0) {
+                    if caffeinateOn { CaffeinateTile() }
+                    if focusOn || timerOn {
+                        if caffeinateOn { PanelColumnDivider() }
+                        timeTile
+                    }
+                    if eyeBreakOn {
+                        if caffeinateOn || focusOn || timerOn { PanelColumnDivider() }
+                        EyeBreakTile()
+                    }
+                }
+                // Leave room for both the toggle and device rows. When
+                // devices are absent the controls still hug their status.
+                .frame(maxHeight: 96)
+                .background(PageTokens.raised, in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
             }
-            .frame(maxHeight: .infinity)
         }
+        .frame(maxHeight: .infinity, alignment: .center)
     }
 }
 
@@ -105,22 +117,24 @@ struct ToolTile<Controls: View, Accessory: View, Status: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
                 Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(active ? PageTokens.live : PageTokens.textSecondary)
                     .frame(width: 16)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(PageTokens.textPrimary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.9)
                 if Accessory.self != EmptyView.self {
                     Spacer(minLength: 4)
                     accessory()
                 }
             }
+            .frame(height: 24)
             if Status.self == EmptyView.self {
                 Text(status)
                     .font(.system(size: 12).monospacedDigit())
@@ -133,10 +147,10 @@ struct ToolTile<Controls: View, Accessory: View, Status: View>: View {
             Spacer(minLength: 0)
             controls()
         }
-        .padding(10)
+        .padding(.horizontal, PageTokens.m)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(PageTokens.raised, in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }
@@ -151,14 +165,14 @@ extension ToolTile where Accessory == EmptyView, Status == EmptyView {
     }
 }
 
-/// §3 secondary capsule: `raisedStrong` fill, primary text, 24 pt tall.
+/// Compact secondary capsule shared by all three tool columns.
 struct ToolChipStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(PageTokens.textPrimary)
             .lineLimit(1)
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 8)
             .frame(minWidth: 28, minHeight: 24)
             .background(Capsule().fill(PageTokens.raisedStrong))
             .contentShape(Capsule())
@@ -172,11 +186,35 @@ struct EyeBreakTile: View {
 
     var body: some View {
         ToolTile(symbol: "eye", title: String(localized: "Eye break"), status: status, active: isPrompting) {
-            if case .snoozed = manager.phase {
-                Button(String(localized: "eyebreak.skip", defaultValue: "Skip")) { manager.skip() }
-                    .buttonStyle(ToolChipStyle())
+            HStack(spacing: 4) {
+                intervalButton(increase: false)
+                Text("\(interval) min")
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(PageTokens.textPrimary)
+                    .frame(minWidth: 44)
+                    .accessibilityLabel(Text("Remind every"))
+                    .accessibilityValue(Text("\(interval) min"))
+                intervalButton(increase: true)
+                if case .snoozed = manager.phase {
+                    Button(String(localized: "eyebreak.skip", defaultValue: "Skip")) { manager.skip() }
+                        .buttonStyle(ToolChipStyle())
+                }
             }
         }
+    }
+
+    private func intervalButton(increase: Bool) -> some View {
+        let label = increase ? String(localized: "timer.help.longer", defaultValue: "Longer")
+                             : String(localized: "timer.help.shorter", defaultValue: "Shorter")
+        return Button {
+            interval = min(60, max(5, interval + (increase ? 5 : -5)))
+        } label: {
+            Image(systemName: increase ? "plus" : "minus")
+        }
+        .buttonStyle(ToolChipStyle())
+        .disabled(increase ? interval >= 60 : interval <= 5)
+        .accessibilityLabel(label)
+        .help(label)
     }
 
     private var isPrompting: Bool {

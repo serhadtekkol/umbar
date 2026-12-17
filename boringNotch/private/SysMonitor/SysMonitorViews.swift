@@ -52,16 +52,16 @@ struct SysStatsSection: View {
 struct SysStatsRow: View {
     let snapshot: SysSnapshot?
 
-    static let height: CGFloat = 28
+    static let height: CGFloat = 40
     private let dash = "\u{2014}"
 
     var body: some View {
         HStack(spacing: 0) {
-            cpuCell.frame(width: 66, alignment: .leading)
+            cpuCell.frame(width: 84, alignment: .leading)
             divider
-            memoryCell.frame(width: 122, alignment: .leading)
+            memoryCell.frame(width: 152, alignment: .leading)
             divider
-            thermalCell.frame(width: 82, alignment: .leading)
+            thermalCell.frame(width: 104, alignment: .leading)
             divider
             topAppsCell.frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -72,7 +72,7 @@ struct SysStatsRow: View {
     }
 
     private var divider: some View {
-        Rectangle().fill(SysTokens.hairline).frame(width: 1, height: 18).padding(.horizontal, 6)
+        Rectangle().fill(SysTokens.hairline).frame(width: 1, height: 24).padding(.horizontal, 12)
     }
 
     private var cpuCell: some View {
@@ -127,7 +127,7 @@ struct SysStatsRow: View {
                         appList(apps, truncating: false)
                         appList(Array(apps.prefix(1)), truncating: true)
                     }
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 13, weight: .semibold))
                 }
                 labelText(label)
             }
@@ -171,7 +171,7 @@ struct SysStatsRow: View {
 
     private func glyph(_ name: String, emphasized: Bool) -> some View {
         Image(systemName: name)
-            .font(.system(size: 11, weight: .medium))
+            .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(emphasized ? SysTokens.textPrimary : SysTokens.textSecondary)
             .frame(width: 13)
             .accessibilityHidden(true)
@@ -179,7 +179,7 @@ struct SysStatsRow: View {
 
     private func valueText(_ text: String, emphasized: Bool) -> some View {
         Text(text)
-            .font(.system(size: 11, weight: emphasized ? .bold : .medium).monospacedDigit())
+            .font(.system(size: 13, weight: emphasized ? .semibold : .regular).monospacedDigit())
             .foregroundStyle(SysTokens.textPrimary)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -187,7 +187,7 @@ struct SysStatsRow: View {
 
     private func labelText(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 9.5))
+            .font(.system(size: 11))
             .foregroundStyle(SysTokens.textSecondary)
             .lineLimit(1)
             .truncationMode(.tail)

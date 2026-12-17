@@ -91,10 +91,11 @@ enum LiveActivityRanking {
         items.filter { $0.expiresAt.map { $0 > now } ?? true }.sorted(by: order)
     }
 
-    /// What the closed island shows: the first item, and how many more are
-    /// live behind it.
+    /// Activities eligible to share the closed strip with persistent indicators.
     static func stripItems(_ items: [LiveActivity], now: Date) -> [LiveActivity] {
-        panelItems(items, now: now).filter { $0.stripUntil.map { $0 > now } ?? true }
+        panelItems(items, now: now).filter { item in
+            item.kind != .agent && (item.stripUntil.map { $0 > now } ?? true)
+        }
     }
 
     /// The earliest moment a visible item will disappear, so the owner can
@@ -111,5 +112,121 @@ enum LiveActivityRanking {
         if pl != pr { return pl < pr }
         if l.startedAt != r.startedAt { return l.startedAt > r.startedAt }
         return l.id < r.id
+    }
+}
+
+// MARK: - Closed island
+
+/// Identity belongs to the source, so a changing clock or byte count
+/// never displaces a more recent arrival.
+enum ClosedStripItem: Identifiable, Equatable {
+    case activity(LiveActivity)
+    case agents(AgentIndicator)
+    case privacy(PrivacyUsage)
+    case awake, network
+    case timer(TimerState, alerting: Bool)
+    case focus(FocusTimerState)
+
+    enum ID: Hashable {
+        case activity(String, Date)
+        case agents, awake, network, alert, timer, focus
+        case privacy(camera: Bool, microphone: Bool)
+    }
+
+    var id: ID {
+        switch self {
+        case .activity(let item): .activity(item.id, item.startedAt)
+        case .agents: .agents
+        case .privacy(let usage): .privacy(camera: usage.camera, microphone: usage.microphone)
+        case .awake: .awake
+        case .network: .network
+        case .timer(_, let alerting): alerting ? .alert : .timer
+        case .focus: .focus
+        }
+    }
+
+    /// Chip widths include the inset. A notification gets the whole row.
+    var chipWidth: CGFloat? {
+        switch self {
+        case .activity: nil
+        case .agents: 184
+        case .privacy(let usage): usage.camera && usage.microphone ? 52 : 32
+        case .awake: 32
+        case .network: 116
+        case .timer(_, let alerting): alerting ? 112 : 92
+        case .focus: 76
+        }
+    }
+
+    static func ordered(_ incoming: [Self], replacing previous: [Self]) -> [Self] {
+        let oldIDs = Set(previous.map(\.id))
+        let fresh = incoming.filter { !oldIDs.contains($0.id) }
+        let current = Dictionary(uniqueKeysWithValues: incoming.map { ($0.id, $0) })
+        return fresh + previous.compactMap { current[$0.id] }
+    }
+
+    /// Reserve space for overflow only on the last row. Chips are never
+    /// split, and a notification always keeps its title and detail together.
+    static func rows(_ items: [ClosedStripItem], width: CGFloat) -> [[ClosedStripItem]] {
+        var rows: [[ClosedStripItem]] = []
+        var rest = items[...]
+        while rows.count < 2, let first = rest.popFirst() {
+            var row = [first]
+            if var used = first.chipWidth {
+                while let next = rest.first, let size = next.chipWidth {
+                    let reserve: CGFloat = rows.count == 1 && rest.count > 1 ? 36 : 0
+                    guard used + 4 + size + reserve <= width else { break }
+                    used += 4 + size
+                    row.append(rest.removeFirst())
+                }
+            }
+            rows.append(row)
+        }
+        return rows
+    }
+}
+
+/// The view and the chin use the same width. A physical camera gets a
+/// protected gap, a music/battery row owns its band, and an unobstructed
+/// menu bar can use the first packed row directly.
+struct ClosedStripLayout {
+    enum Band { case camera, occupied, free }
+    let band: Band
+    let notch: CGSize
+    let ears: AgentIndicator?
+    let rows: [[ClosedStripItem]]
+    let extra: Int
+    let width: CGFloat
+    static let earWidth: CGFloat = 112
+
+    init(items: [ClosedStripItem], notch: CGSize, band: Band) {
+        self.band = band
+        self.notch = notch
+        var remaining = items
+        var agent: AgentIndicator?
+        if let index = remaining.firstIndex(where: { $0.id == .agents }),
+           case .agents(let value) = remaining.remove(at: index) {
+            if band == .camera {
+                agent = value
+            } else {
+                // Keep the live status visible even when two downloads arrive.
+                remaining.insert(.agents(value), at: 0)
+            }
+        }
+        ears = agent
+        let base = max(0, notch.width - 20)
+        let capacity = band == .free ? max(base, 320) : max(base, 224)
+        let packed = ClosedStripItem.rows(remaining, width: capacity)
+        rows = packed
+        let overflow = remaining.count - packed.flatMap { $0 }.count
+        extra = overflow
+        var required = agent == nil ? base : notch.width + 2 * Self.earWidth
+        for (index, row) in packed.enumerated() {
+            let chips = row.compactMap(\.chipWidth)
+            let line = chips.isEmpty ? min(252, capacity) : chips.reduce(0, +) + CGFloat(chips.count - 1) * 4
+            let more: CGFloat = index == packed.count - 1 && overflow > 0 ? 36 : 0
+            required = max(required, min(capacity, line + more))
+        }
+        width = required
     }
 }

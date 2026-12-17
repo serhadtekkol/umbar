@@ -11,15 +11,12 @@
 import AppKit
 
 enum NotchClickThroughPolicy {
-    /// How far beside the closed island the window still listens, so the
-    /// ears (timer, network, privacy badges) keep their hover.
-    static let earMargin: CGFloat = 160
-
     /// `closedRect` and `pointer` are in AppKit screen space.
     static func passesThrough(isOpen: Bool, closedRect: CGRect?, pointer: CGPoint, buttonsDown: Bool) -> Bool {
         // A drag carrying a file onto the notch must reach the drop detector.
         guard !isOpen, !buttonsDown, let closedRect, !closedRect.isEmpty else { return false }
-        return !closedRect.insetBy(dx: -earMargin, dy: 0).contains(pointer)
+        // The measured frame includes the music row and every closed indicator.
+        return !NotchHoverGeometry.contains(closedRect, pointer)
     }
 }
 

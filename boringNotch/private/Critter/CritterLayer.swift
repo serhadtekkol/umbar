@@ -44,7 +44,7 @@ struct CritterLayer: View {
     @Default(.critterChoice) private var choice
     @Default(.critterWhileMusic) private var whileMusic
 
-    @State private var liveStripShown = false
+    let liveStripShown: Bool
     /// The wait is over; the crossing starts once the island is quiet.
     @State private var due = false
     /// Bumped after every crossing, which restarts the wait.
@@ -96,9 +96,6 @@ struct CritterLayer: View {
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .onReceive(LiveActivityCenter.shared.$stripItems.map { !$0.isEmpty }.removeDuplicates()) {
-                liveStripShown = $0
-            }
             .task(id: waitKey) {
                 let key = waitKey
                 due = false

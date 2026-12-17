@@ -16,10 +16,9 @@ import SwiftUI
 /// UmbarTokens lands, like `MusicSpace` and `NetTokens`.
 enum PageTokens {
     static let textPrimary = Color(red: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF7 / 255)
-    /// 8.2:1 on black, 6.6:1 on `raised`, 5.4:1 on `raisedStrong`.
-    static let textSecondary = Color(red: 0xA1 / 255, green: 0xA1 / 255, blue: 0xA6 / 255)
-    static let raised = Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255)
-    static let raisedStrong = Color(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255)
+    static let textSecondary = Color(white: 0.70)
+    static let raised = Color(white: 0.095)
+    static let raisedStrong = Color(white: 0.17)
     /// Amber means "live" only, and always comes with a shape.
     static let live = Color(red: 0xFF / 255, green: 0xC3 / 255, blue: 0x5C / 255)
     /// Errors and "overdue" only, always with a glyph: 8.3:1 on black.
@@ -29,6 +28,16 @@ enum PageTokens {
     static let m: CGFloat = 12
     static let l: CGFloat = 16
     static let tileRadius: CGFloat = 12
+}
+
+struct PanelColumnDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(.white.opacity(0.12))
+            .frame(width: 1)
+            .padding(.vertical, 8)
+            .accessibilityHidden(true)
+    }
 }
 
 struct PanelTab: Identifiable, Equatable {
@@ -86,7 +95,8 @@ struct PanelTab: Identifiable, Equatable {
         case .network: Defaults[.netMonitorEnabled] || Defaults[.sysMonitorEnabled]
         case .tools:
             Defaults[.quickTogglesEnabled] || Defaults[.caffeinateEnabled]
-                || Defaults[.focusTimerEnabled] || Defaults[.eyeBreakEnabled]
+                || Defaults[.focusTimerEnabled] || Defaults[.timerEnabled]
+                || Defaults[.eyeBreakEnabled] || Defaults[.btBatteryEnabled]
         case .mirror: Defaults[.mirrorEnabled]
         case .agents: Defaults[.agentsTabEnabled]
         }

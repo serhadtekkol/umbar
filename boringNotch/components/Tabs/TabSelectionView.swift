@@ -31,9 +31,11 @@ struct TabSelectionView: View {
 
     private var tabs: [PanelTab] { PanelTab.available }
 
-    private static let inset: CGFloat = 2
-    /// The bar's own height: a tab plus the inset around the row.
-    static let height: CGFloat = TabButton.height + 2 * inset
+    @Default(.settingsIconInNotch) private var showSettings
+    @Default(.clipboardHistoryEnabled) private var clipboardOn
+    @Default(.timerEnabled) private var timerOn
+    @Default(.btBatteryEnabled) private var batteriesOn
+    @Namespace private var selection
 
     /// The page actually shown: Şimdi stands in for a page that was turned off.
     private var shownView: NotchViews {
@@ -43,15 +45,37 @@ struct TabSelectionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // A wide notch (a scaled "More Space" display: 254 pt on the 13"
-        // Air) leaves too little room left of it for a named selected tab;
-        // then the tabs tighten, and only as a last resort the selected tab
-        // drops its label and keeps the capsule.
-        ViewThatFits(in: .horizontal) {
-            bar(showsLabel: true, compact: false)
-            bar(showsLabel: true, compact: true)
-            bar(showsLabel: false, compact: true)
+        HStack(spacing: 4) {
+            ForEach(tabs) { tab in
+                TabButton(tab: tab, selected: tab.view == shownView, selection: selection) {
+                    select(tab.view)
+                }
+            }
+            if showSettings {
+                Rectangle().fill(.white.opacity(0.16)).frame(width: 1, height: 16)
+                    .padding(.horizontal, 4)
+                    .accessibilityHidden(true)
+                Button {
+                    SettingsWindowController.shared.showWindow()
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundStyle(PageTokens.textSecondary)
+                        .frame(width: 36, height: TabButton.height)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(IslandPressStyle())
+                .help("Settings")
+                .accessibilityLabel("Settings")
+            }
         }
+        .padding(4)
+        .frame(height: PanelLayout.switcherHeight)
+        .fixedSize()
+        .background(Color.black.opacity(0.91), in: Capsule())
+        .overlay { Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1).allowsHitTesting(false) }
+        .shadow(color: .black.opacity(0.22), radius: 6, y: 3)
+        .animation(reduceMotion ? nil : UmbarMotion.tab(reduce: false), value: shownView)
         // System focus ring (design-language §3.1 `island.focus`), not a drawn one.
         .focusable()
         .focused($tabGroupFocused)
@@ -70,27 +94,8 @@ struct TabSelectionView: View {
         }
     }
 
-    private func bar(showsLabel: Bool, compact: Bool) -> some View {
-        // No gap between tabs: the icon-only tabs already carry their own
-        // 7 pt inset, and the room goes to the selected tab's padding.
-        HStack(spacing: 0) {
-            ForEach(tabs) { tab in
-                TabButton(tab: tab, selected: tab.view == shownView, showsLabel: showsLabel, compact: compact) {
-                    select(tab.view)
-                }
-            }
-        }
-        // Any change of the selected tab moves the capsule, widens the new
-        // tab and slides the neighbours on one spring, including the ⌘1…⌘7
-        // shortcuts, which set the page without an animation of their own.
-        .animation(UmbarMotion.tab(reduce: reduceMotion), value: shownView)
-        .padding(.vertical, Self.inset)
-        // Never squeezed: a compressed bar ate the selected tab's padding.
-        .fixedSize()
-    }
-
     private func select(_ view: NotchViews) {
-        withAnimation(UmbarMotion.tab(reduce: reduceMotion)) {
+        withAnimation(reduceMotion ? nil : UmbarMotion.tab(reduce: false)) {
             coordinator.currentView = view
         }
     }
@@ -105,5 +110,5 @@ struct TabSelectionView: View {
 }
 
 #Preview {
-    BoringHeader().environmentObject(BoringViewModel())
+    TabSelectionView().environmentObject(BoringViewModel())
 }

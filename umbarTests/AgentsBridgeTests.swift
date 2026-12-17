@@ -54,7 +54,7 @@ struct AgentsBridgeTests {
         #expect(present.flashItem?.index == 2)
     }
 
-    @Test func flashBecomesAFiveSecondStripItemOnly() throws {
+    @Test func fiveSecondPanelNoteDoesNotDuplicateClosedStatus() throws {
         let snapshot = try #require(AgentsBridge.parse(json()))
         let done = LiveActivity.agentFlash(item: snapshot.items[0], text: "bitti", now: t0)
         #expect(done.kind == .agent && done.phase == .finished)
@@ -62,7 +62,8 @@ struct AgentsBridgeTests {
         #expect(done.note == "bitti")
         #expect(done.stripUntil == t0.addingTimeInterval(AgentsBridge.flashDuration))
         #expect(done.expiresAt == done.stripUntil)
-        #expect(LiveActivityRanking.stripItems([done], now: t0.addingTimeInterval(4.9)) == [done])
+        #expect(LiveActivityRanking.stripItems([done], now: t0.addingTimeInterval(4.9)).isEmpty)
+        #expect(LiveActivityRanking.panelItems([done], now: t0.addingTimeInterval(4.9)) == [done])
         #expect(LiveActivityRanking.panelItems([done], now: t0.addingTimeInterval(5)).isEmpty)
         // A working tab "started": the live phase.
         #expect(LiveActivity.agentFlash(item: snapshot.items[1], text: "başladı", now: t0).phase == .running)
@@ -146,5 +147,45 @@ struct AgentsChangeTrackerTests {
         _ = tracker.update(snap([(idA, "working")]))
         _ = tracker.update(nil)
         #expect(tracker.update(snap([(idA, "question")])).newQuestions.isEmpty)
+    }
+
+    @Test func statusSettlesRecoloursAndExpiresWithoutAnotherWrite() {
+        var tracker = AgentsChangeTracker()
+        _ = tracker.update(snap([]), now: t0)
+        let running = snap([(idA, "working")])
+        #expect(tracker.update(running, now: t0).indicator?.highlighted == true)
+        #expect(tracker.update(running, now: t0.addingTimeInterval(5)).indicator?.highlighted == false)
+        #expect(tracker.update(running, now: t0.addingTimeInterval(100)).indicator?.state == .working)
+        let done = snap([(idA, "done")])
+        let end = t0.addingTimeInterval(101)
+        let check = tracker.update(done, now: end).indicator
+        #expect(check?.state == .done)
+        #expect(check?.highlighted == true)
+        #expect(check?.activeCount == 0)
+        #expect(tracker.update(done, now: end.addingTimeInterval(59)).indicator?.highlighted == false)
+        #expect(tracker.update(done, now: end.addingTimeInterval(60)).indicator == nil)
+    }
+
+    @Test func questionsStayBrightAndCountIncludesWorkers() {
+        var tracker = AgentsChangeTracker()
+        let mixed = snap([(idA, "working"), (idB, "question")])
+        let pending = tracker.update(mixed, now: t0).indicator
+        #expect(pending?.project == "p1")
+        #expect(pending?.activeCount == 2)
+        #expect(pending?.stateCount == 1)
+        #expect(tracker.update(mixed, now: t0.addingTimeInterval(90)).indicator?.highlighted == true)
+        let answered = snap([(idA, "done"), (idB, "working")])
+        #expect(tracker.update(answered, now: t0.addingTimeInterval(91)).indicator?.state == .working)
+        #expect(tracker.update(nil, now: t0.addingTimeInterval(92)).indicator == nil)
+        #expect(tracker.update(snap([(idA, "done")]), now: t0.addingTimeInterval(93)).indicator == nil)
+    }
+
+    @Test func newFlashInSameStateRecoloursOnlyOnce() {
+        var tracker = AgentsChangeTracker()
+        let states = [(idA, "working")]
+        #expect(tracker.update(snap(states), now: t0).indicator?.highlighted == false)
+        let event = snap(states, flash: #"{"id": "\#(idA)", "text": "başladı"}"#)
+        #expect(tracker.update(event, now: t0).indicator?.highlighted == true)
+        #expect(tracker.update(event, now: t0.addingTimeInterval(5)).indicator?.highlighted == false)
     }
 }

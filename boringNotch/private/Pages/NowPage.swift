@@ -80,7 +80,7 @@ struct TodayColumnContent: View {
     var privacy: PrivacyUsage = .idle
     let showCalendarPage: () -> Void
 
-    static let width: CGFloat = 236
+    static let width: CGFloat = 280
     private static let rowLimit = 3
 
     /// Calendar off and nothing live: no column, the music takes the width.
@@ -89,7 +89,7 @@ struct TodayColumnContent: View {
     }
 
     private var column: some View {
-        VStack(alignment: .leading, spacing: PageTokens.s) {
+        VStack(alignment: .leading, spacing: 4) {
             switch agenda {
             case .off:
                 EmptyView()
@@ -103,7 +103,7 @@ struct TodayColumnContent: View {
                         .font(.system(size: 12))
                         .foregroundStyle(PageTokens.textSecondary)
                 } else {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 2) {
                         ForEach(items.prefix(Self.rowLimit)) { TodayRow(event: $0) }
                     }
                 }
@@ -111,23 +111,25 @@ struct TodayColumnContent: View {
             if !live.isEmpty || privacy.isActive {
                 // One list of capsules: the privacy row takes the place of
                 // one live line, at the live lines' own spacing.
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
                     if !live.isEmpty {
                         LiveActivityList(items: live, limit: (agenda == .off ? 4 : 2) - (privacy.isActive ? 1 : 0))
                     }
                     if privacy.isActive { PrivacyUsageRow(usage: privacy) }
                 }
-                .padding(.top, agenda == .off ? 0 : 4)
             }
         }
         .frame(width: Self.width, alignment: .topLeading)
+        .overlay(alignment: .leading) {
+            PanelColumnDivider().offset(x: -PageTokens.l)
+        }
         .accessibilityElement(children: .contain)
     }
 
     private func header(more: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(String(localized: "now.today.title", defaultValue: "Today"))
-                .umbarFont(.display, size: 12, weight: 600)
+                .umbarFont(.display, size: 13, weight: 600)
                 .foregroundStyle(PageTokens.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)

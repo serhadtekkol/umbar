@@ -408,6 +408,8 @@ struct TimeMachinePlistParserTests {
 
 @Suite("LiveActivityRanking", .timeLimit(.minutes(1)))
 struct LiveActivityRankingTests {
+    private let agent = AgentIndicator(state: .working, project: "project", activeCount: 1,
+                                       stateCount: 1, highlighted: true)
     private func item(
         _ id: String, _ kind: LiveActivityKind, _ phase: LiveActivity.Phase = .running,
         started: TimeInterval = 0, strip: TimeInterval? = nil, expires: TimeInterval? = nil
@@ -422,6 +424,58 @@ struct LiveActivityRankingTests {
             item("d", .download), item("a", .airDrop, .finished), item("f", .download, .finished),
         ]
         #expect(LiveActivityRanking.panelItems(items, now: epoch).map(\.id) == ["d", "a", "f", "t", "c"])
+    }
+
+    @Test func arrivalsLeadButProgressDoesNotReorderTheStrip() {
+        var download = item("file", .download)
+        let previous: [ClosedStripItem] = [.awake, .activity(download)]
+        download.fraction = 0.5
+        let incoming: [ClosedStripItem] = [.activity(download), .agents(agent), .awake]
+        let ordered = ClosedStripItem.ordered(incoming, replacing: previous)
+        #expect(ordered == [.agents(agent), .awake, .activity(download)])
+        #expect(ClosedStripItem.ordered([.awake], replacing: ordered) == [.awake])
+        #expect(ClosedStripItem.rows([], width: 170).isEmpty)
+    }
+
+    @Test func anotherFlashFromTheSameDeviceIsANewArrival() {
+        let first = ClosedStripItem.activity(item("device", .bluetooth))
+        let next = ClosedStripItem.activity(item("device", .bluetooth, .finished, started: 2))
+        #expect(ClosedStripItem.ordered([next, .network], replacing: [.network, first]) == [next, .network])
+    }
+
+    @Test(arguments: [190, 200, 254])
+    func clearBandAndCameraPackTheSameItemsOnce(notchWidth: Int) {
+        let usage = PrivacyUsage(camera: true, microphone: true, microphoneApps: [])
+        let chips: [ClosedStripItem] = [.agents(agent), .privacy(usage), .awake]
+        let notch = CGSize(width: CGFloat(notchWidth), height: 32)
+        let camera = ClosedStripLayout(items: chips, notch: notch, band: .camera)
+        #expect(camera.ears == agent)
+        #expect(camera.width == notch.width + 2 * ClosedStripLayout.earWidth)
+        #expect(camera.rows == [[.privacy(usage), .awake]])
+        let plain = ClosedStripLayout(items: chips, notch: notch, band: .free)
+        #expect(plain.ears == nil)
+        #expect(plain.rows == [chips])
+        let single = ClosedStripLayout(items: [.agents(agent)], notch: notch, band: .camera)
+        #expect(single.rows.isEmpty)
+        #expect(single.ears == agent)
+    }
+
+    @Test func musicKeepsTheBandAndAgentStaysVisibleUnderIt() {
+        let first = ClosedStripItem.activity(item("file", .download))
+        let second = ClosedStripItem.activity(item("charging", .charging))
+        let layout = ClosedStripLayout(items: [first, second, .agents(agent)],
+                                       notch: CGSize(width: 190, height: 37), band: .occupied)
+        #expect(layout.ears == nil)
+        #expect(layout.rows == [[.agents(agent)], [first]])
+        #expect(layout.extra == 1)
+    }
+
+    @Test func reserveOverflowCountOnSecondRow() {
+        let flash = ClosedStripItem.activity(item("device", .bluetooth))
+        let all: [ClosedStripItem] = [flash, .network, .awake, .timer(.idle, alerting: true)]
+        let rows = ClosedStripItem.rows(all, width: 180)
+        #expect(rows == [[flash], [.network]])
+        #expect(all.count - rows.flatMap { $0 }.count == 2)
     }
 
     @Test func newestFirstWithinPriorityThenId() {

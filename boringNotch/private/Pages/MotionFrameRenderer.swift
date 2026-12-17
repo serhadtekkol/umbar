@@ -53,10 +53,9 @@
 //    screenedge-…                the screen edge glow; see ScreenEdgeGlowRenderer
 //    critter-…                   the idle critter crossing; see CritterRenderer
 //    drip-…                      the liquid drip under the island; see DripRenderer
-//    agents-<case>-<backdrop>-<notch>-<ms>.png  an agent tab's "bitti" /
-//                                "başladı" strip arriving under the closed
-//                                island (case: done, started, music) and
-//                                agents-<case>-out-… as it leaves after 5 s;
+//    agents-<case>-<backdrop>-<notch>-<ms>.png  an agent status arriving;
+//                                -out-… settles after 5 s, -expired-… folds
+//                                away after 60 s. Plain cases have no camera.
 //                                backdrop: the notchBackdropStyle it ran with
 //                                (run again with -notchBackdropStyle frosted
 //                                -notchGlassWhenClosed YES; cacheDisplay draws
@@ -144,18 +143,17 @@ enum MotionFrameRenderer {
     private static func renderTabSwitches(notch: CGSize, out: URL) {
         let tag = "\(Int(notch.width))x\(Int(notch.height))"
         let tabs = PanelTab.available
+        guard tabs.count > 1 else { return }
         for (index, tab) in tabs.enumerated() {
             let from = tabs[index == 0 ? 1 : index - 1].view
             let vm = fixtureViewModel(notch: notch)
             vm.open()
             BoringViewCoordinator.shared.currentView = from
 
-            let header = PanelLayout.headerHeight(notchHeight: notch.height)
-            let root = BoringHeader()
-                .frame(height: header)
-                .padding(.horizontal, cornerRadiusInsets.opened.top + PanelLayout.sideInset)
-                .frame(width: openNotchSize.width, alignment: .top)
-                .background(.black)
+            let header = PanelLayout.switcherHeight + 16
+            let root = TabSelectionView()
+                .frame(width: openNotchSize.width, height: header)
+                .background(Color(white: 0.85))
                 .environmentObject(vm)
                 .environment(\.colorScheme, .dark)
 
@@ -364,9 +362,9 @@ enum MotionFrameRenderer {
         vm.notchSize = notch
         let root = ContentView()
             .environmentObject(vm)
-            .frame(width: windowSize.width, height: 80, alignment: .top)
+            .frame(width: windowSize.width, height: 128, alignment: .top)
             .background(Color(white: 0.85))
-        let session = Session(root, size: NSSize(width: windowSize.width, height: 80))
+        let session = Session(root, size: NSSize(width: windowSize.width, height: 128))
         for (state, usage) in states {
             session.play(change: { monitor.showFixture(usage) },
                          name: { out.appendingPathComponent("privacy-\(state)-\(tag)-\($0).png") })
@@ -376,20 +374,11 @@ enum MotionFrameRenderer {
         }
         session.close()
 
-        // Caffeinate's ear drawn without CaffeinateService, so the render
-        // never takes a power assertion.
-        let both = states[0].1
-        let pair = UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
-            .fill(.black)
-            .frame(width: notch.width, height: notch.height)
-            .background(alignment: .topTrailing) {
-                PrivacyClosedEar(usage: both, height: notch.height, innerWidth: CaffeinateClosedBadge.width(height: notch.height))
-                CaffeinateClosedEar(height: notch.height)
-            }
-            .frame(width: notch.width + 200, height: notch.height + 20, alignment: .top)
+        let pair = ClosedStripFixture(notch: notch, items: [.privacy(states[0].1), .awake])
+            .frame(width: notch.width + 200, height: notch.height + 56, alignment: .top)
             .background(Color(white: 0.85))
             .environment(\.colorScheme, .dark)
-        let still = Session(pair, size: NSSize(width: notch.width + 200, height: notch.height + 20))
+        let still = Session(pair, size: NSSize(width: notch.width + 200, height: notch.height + 56))
         capture(still.host, to: out.appendingPathComponent("privacy-caffeinate-\(tag).png"))
         still.close()
     }
@@ -419,9 +408,9 @@ enum MotionFrameRenderer {
         vm.notchSize = notch
         let root = ContentView()
             .environmentObject(vm)
-            .frame(width: windowSize.width, height: 80, alignment: .top)
+            .frame(width: windowSize.width, height: 128, alignment: .top)
             .background(Color(white: 0.85))
-        let session = Session(root, size: NSSize(width: windowSize.width, height: 80))
+        let session = Session(root, size: NSSize(width: windowSize.width, height: 128))
         let states: [(String, TimerState, Bool)] = [
             ("countdown", countdown.state, false),
             ("paused", paused.state, false),
@@ -503,13 +492,16 @@ enum MotionFrameRenderer {
             AgentItem(id: UUID(), index: 1, project: project, tool: "Claude", model: nil, state: state,
                       detail: "", since: Date())
         }
-        let cases: [(String, AgentItem, String, Bool)] = [
-            ("done", item("serterm-with-a-really-long-project-name", .done), "bitti", false),
-            ("started", item("toolbarcakmasi", .working), "başladı", false),
-            ("music", item("kanban", .done), "bitti", true),
+        let cases: [(String, AgentItem)] = [
+            ("done", item("serterm-with-a-really-long-project-name", .done)),
+            ("started", item("toolbarcakmasi", .working)),
+            ("plain-started", item("toolbarcakmasi", .working)),
+            ("plain-question", item("serterm-with-a-really-long-project-name", .question)),
+            ("music", item("kanban", .done)),
         ]
-        for (name, agent, text, withMusic) in cases {
-            if withMusic {
+        let monitor = AgentsMonitor.shared
+        for (name, agent) in cases {
+            if name == "music" {
                 // Let the real player's first report pass before the fixture track.
                 RunLoop.main.run(until: Date().addingTimeInterval(1))
                 seedMusic()
@@ -518,20 +510,28 @@ enum MotionFrameRenderer {
                 music.isPlayerIdle = true
             }
             let vm = fixtureViewModel(notch: notch)
+            if name.hasPrefix("plain-") { vm.fixtureCameraHeight = 0 }
             vm.notchSize = notch
             let root = ContentView()
                 .environmentObject(vm)
-                .frame(width: windowSize.width, height: 100, alignment: .top)
+                .frame(width: windowSize.width, height: 128, alignment: .top)
                 .background(Color(white: 0.85))
-            let session = Session(root, size: NSSize(width: windowSize.width, height: 100))
+            let session = Session(root, size: NSSize(width: windowSize.width, height: 128))
             RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             let prefix = "agents-\(name)-\(backdrop)-\(tag)"
             session.play(change: {
-                LiveActivityCenter.shared.flash(.agentFlash(item: agent, text: text, now: Date()))
+                monitor.showIndicatorFixture(agent)
             }, name: { out.appendingPathComponent("\(prefix)-\($0).png") })
-            RunLoop.main.run(until: Date().addingTimeInterval(AgentsBridge.flashDuration - 0.8))
-            session.play(change: {}, name: { out.appendingPathComponent("agents-\(name)-out-\(backdrop)-\(tag)-\($0).png") })
+            session.play(change: {
+                monitor.showIndicatorFixture(agent, age: AgentsBridge.flashDuration)
+            }, name: { out.appendingPathComponent("agents-\(name)-out-\(backdrop)-\(tag)-\($0).png") })
+            if agent.state == .done {
+                session.play(change: {
+                    monitor.showIndicatorFixture(agent, age: AgentsBridge.doneDuration)
+                }, name: { out.appendingPathComponent("agents-\(name)-expired-\(backdrop)-\(tag)-\($0).png") })
+            }
             session.close()
+            monitor.showIndicatorFixture(nil)
         }
         music.isPlaying = false
         music.isPlayerIdle = true
@@ -704,6 +704,7 @@ enum MotionFrameRenderer {
         let vm = BoringViewModel()
         vm.hideOnClosed = false
         vm.closedNotchSize = notch
+        vm.fixtureCameraHeight = notch.height
         return vm
     }
 

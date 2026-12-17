@@ -2,7 +2,7 @@
 //  AgentsViews.swift
 //  boringNotch
 //
-//  The Ajanlar page (UmayWorks' agent tabs), the closed-notch agent ear
+//  The Ajanlar page (UmayWorks' agent tabs), the closed agent indicator
 //  and the Settings section.
 //
 //  The page is the list on the left, the totals and quotas in a narrow
@@ -71,6 +71,7 @@ enum AgentsText {
 struct AgentStateIcon: View {
     let state: AgentState
     var size: CGFloat = 10
+    var still = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -80,7 +81,8 @@ struct AgentStateIcon: View {
             case .question:
                 Circle().fill(AgentTokens.question).frame(width: size * 0.85, height: size * 0.85)
             case .working:
-                AgentSpinner(size: size, reduce: reduceMotion)
+                AgentSpinner(size: size, reduce: reduceMotion || still)
+                    .id(reduceMotion || still)
             case .done:
                 Image(systemName: "checkmark")
                     .font(.system(size: size, weight: .bold))
@@ -133,7 +135,9 @@ struct AgentsPageContent: View {
     /// Render only: a fixed clock, so elapsed times read the same every run.
     var now: Date? = nil
 
-    private static let sideWidth: CGFloat = 150
+    private static let sideWidth: CGFloat = 184
+    private static let rowHeight: CGFloat = 46
+    private static let rowGap: CGFloat = 4
 
     var body: some View {
         if let snapshot, !snapshot.items.isEmpty {
@@ -141,6 +145,7 @@ struct AgentsPageContent: View {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
                     list(snapshot.items, now: now ?? context.date)
                 }
+                PanelColumnDivider()
                 side(snapshot)
                     .frame(width: Self.sideWidth, alignment: .topLeading)
             }
@@ -151,30 +156,31 @@ struct AgentsPageContent: View {
 
     private func list(_ items: [AgentItem], now: Date) -> some View {
         ScrollView(.vertical) {
-            VStack(spacing: 4) {
+            VStack(spacing: Self.rowGap) {
                 ForEach(items) { row($0, now: now) }
             }
         }
+        .frame(maxHeight: 3 * Self.rowHeight + 2 * Self.rowGap, alignment: .top)
         .scrollIndicators(.automatic)
     }
 
     private func row(_ item: AgentItem, now: Date) -> some View {
         let asking = item.state == .question
         return Button { onSelect(item.id) } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 AgentStateIcon(state: item.state)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Text(verbatim: item.project)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(PageTokens.textPrimary)
                             .lineLimit(1)
                         // Whole, so a long project name truncates instead of the tab number.
                         Text(verbatim: [AgentsText.tab(item), item.model].compactMap { $0 }.joined(separator: " · "))
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 11))
                             .foregroundStyle(PageTokens.textSecondary)
                             .lineLimit(1)
-                            .fixedSize()
+                            .frame(maxWidth: 172, alignment: .leading)
                     }
                     Text(verbatim: item.detail)
                         .font(.system(size: 11))
@@ -188,7 +194,8 @@ struct AgentsPageContent: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .frame(minHeight: 28)
+                        .fixedSize()
                         .background(AgentTokens.question, in: Capsule())
                 } else {
                     Text(verbatim: AgentsText.elapsed(since: item.since, now: now, state: item.state))
@@ -196,11 +203,12 @@ struct AgentsPageContent: View {
                         .foregroundStyle(PageTokens.textSecondary)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, PageTokens.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: Self.rowHeight)
             .background(asking ? AgentTokens.questionRow : PageTokens.raised,
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
         }
         .buttonStyle(IslandPressStyle())
         .help(String(localized: "agents.row.help", defaultValue: "Open this tab in UmayWorks"))
@@ -215,11 +223,11 @@ struct AgentsPageContent: View {
     /// gauge under a quarter left turns orange and its number says so too.
     private func side(_ snapshot: AgentsSnapshot) -> some View {
         let states = [AgentState.question, .working, .done, .idle].filter { snapshot.count($0) > 0 }
-        return VStack(alignment: .leading, spacing: PageTokens.s) {
+        return VStack(alignment: .leading, spacing: PageTokens.m) {
             HStack(spacing: 10) {
                 ForEach(states, id: \.self) { state in
                     HStack(spacing: 4) {
-                        AgentStateIcon(state: state, size: 8)
+                        AgentStateIcon(state: state, size: 10)
                         Text(verbatim: "\(snapshot.count(state))")
                             .foregroundStyle(AgentTokens.color(state))
                     }
@@ -232,9 +240,9 @@ struct AgentsPageContent: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: PageTokens.s) {
                     ForEach(snapshot.quotas, id: \.title) { quota in
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: PageTokens.s) {
                             Text(verbatim: quota.title)
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(PageTokens.textPrimary)
                             ForEach(quota.gauges, id: \.label) { gauge($0) }
                         }
@@ -256,10 +264,10 @@ struct AgentsPageContent: View {
                 Text(verbatim: share.formatted(.percent.precision(.fractionLength(0))))
                     .foregroundStyle(low ? AgentTokens.question : PageTokens.textPrimary)
             }
-            .font(.system(size: 10).monospacedDigit())
+            .font(.system(size: 11).monospacedDigit())
             Capsule()
                 .fill(PageTokens.raisedStrong)
-                .frame(height: 3)
+                .frame(height: 4)
                 .overlay(alignment: .leading) {
                     GeometryReader { geo in
                         Capsule()
@@ -276,9 +284,9 @@ struct AgentsPageContent: View {
     }
 
     private func empty(running: Bool) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             Image(systemName: "terminal")
-                .font(.system(size: 22))
+                .font(.system(size: 24))
                 .foregroundStyle(PageTokens.textSecondary)
                 .accessibilityHidden(true)
             Text(running
@@ -298,94 +306,51 @@ struct AgentsPageContent: View {
     }
 }
 
-// MARK: - Closed ear
+// MARK: - Closed indicator
 
-/// The outermost trailing ear of the closed island: a question dot or a
-/// spinner with its count. It sits beyond the Caffeinate and privacy ears,
-/// and the island already includes the music ears, so it never covers them.
-/// The started/finished flash is a live-activity strip under the island
-/// (AgentsMonitor pushes it to LiveActivityCenter).
-struct AgentsClosedBadge: View {
-    @ObservedObject private var monitor = AgentsMonitor.shared
-    @ObservedObject private var privacy = PrivacyIndicatorMonitor.shared
-    @ObservedObject private var caffeinate = CaffeinateService.shared
-    @Default(.agentsTabEnabled) private var enabled
-    let isClosed: Bool
-    let height: CGFloat
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+struct AgentsClosedChip: View {
+    let content: AgentIndicator
+    let reduceMotion: Bool
+    var cameraWidth: CGFloat = 0
 
     var body: some View {
-        let content = AgentEarContent(snapshot: monitor.snapshot)
-        let shown = isClosed && height > 0 && enabled && content != nil
-        let inner = (caffeinate.isActive ? CaffeinateClosedBadge.width(height: height) : 0)
-            + (privacy.usage.isActive ? PrivacyClosedEar.width : 0)
-        ZStack {
-            if shown, let content {
-                AgentsClosedEar(content: content, height: height, innerWidth: inner)
-                    .transition(.ear(inward: -(inner + AgentsClosedEar.width(height: height)), reduce: reduceMotion))
+        let split = cameraWidth > 0
+        let ear = ClosedStripLayout.earWidth
+        let titleWidth: CGFloat = split ? ear - 28 : 108
+        HStack(spacing: 0) {
+            HStack(spacing: 5) {
+                Image(systemName: "terminal")
+                Text(verbatim: "\(content.activeCount)")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-        }
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: shown)
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: inner)
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: content)
-    }
-}
-
-/// What the ear says. Nil when there is nothing worth a glance.
-enum AgentEarContent: Equatable {
-    case question(Int)
-    case working(Int)
-
-    init?(snapshot: AgentsSnapshot?) {
-        guard let snapshot else { return nil }
-        if snapshot.count(.question) > 0 {
-            self = .question(snapshot.count(.question))
-        } else if snapshot.count(.working) > 0 {
-            self = .working(snapshot.count(.working))
-        } else {
-            return nil
-        }
-    }
-}
-
-struct AgentsClosedEar: View {
-    let content: AgentEarContent
-    let height: CGFloat
-    /// Width of the trailing ears already out; this one's black runs under them.
-    let innerWidth: CGFloat
-
-    static func width(height: CGFloat) -> CGFloat { max(34, height + 8) }
-
-    var body: some View {
-        let width = Self.width(height: height)
-        let total = innerWidth + width
-        HStack(spacing: 4) {
-            switch content {
-            case .question(let n):
-                AgentStateIcon(state: .question, size: 8)
-                Text(verbatim: "\(n)").foregroundStyle(AgentTokens.question)
-            case .working(let n):
-                AgentStateIcon(state: .working, size: 8)
-                Text(verbatim: "\(n)").foregroundStyle(AgentTokens.working)
+            .font(.system(size: 12, weight: .semibold).monospacedDigit())
+            .foregroundStyle(AgentTokens.color(content.state))
+            .frame(width: split ? ear : 44)
+            Color.clear.frame(width: split ? cameraWidth : 6)
+            HStack(spacing: 6) {
+                AgentStateIcon(state: content.state, size: 10, still: reduceMotion)
+                // Let short names take their natural width so the entire
+                // group stays centred. Only overflow needs a marquee.
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: content.project)
+                        .umbarFont(.display, size: 12)
+                        .foregroundStyle(Color.white.opacity(0.9))
+                        .lineLimit(1)
+                        .fixedSize()
+                    ClosedSongTitle(title: content.project, reduceMotion: reduceMotion, width: titleWidth)
+                        .frame(width: titleWidth)
+                        .id(content.project)
+                }
             }
+            .frame(width: split ? ear : nil)
         }
-        .font(.system(size: 10, weight: .semibold).monospacedDigit())
-        .padding(.horizontal, 6)
-        .frame(width: width, height: height, alignment: .leading)
-        .frame(width: total, alignment: .trailing)
-        .background(.black, in: UnevenRoundedRectangle(bottomTrailingRadius: 8, topTrailingRadius: 0))
-        .offset(x: total)
-        .allowsHitTesting(false)
+        .saturation(content.highlighted ? 1 : 0)
+        .opacity(content.highlighted ? 1 : 0.52)
+        .animation(reduceMotion ? nil : UmbarMotion.ear(), value: content.highlighted)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibility)
-    }
-
-    private var accessibility: Text {
-        switch content {
-        case .question(let n): Text(verbatim: AgentsText.count(.question, n))
-        case .working(let n): Text(verbatim: AgentsText.count(.working, n))
-        }
+        .accessibilityLabel(Text(verbatim: "\(content.project), \(AgentsText.count(content.state, content.stateCount))"))
+        .help(content.project)
     }
 }
 
@@ -400,7 +365,7 @@ struct AgentsSettingsSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "agents.settings.enabled", defaultValue: "Agents tab in the panel"))
                     Text(String(localized: "agents.settings.enabled.detail",
-                                defaultValue: "Shows the agent tabs open in UmayWorks, and beside the closed notch which ones are asking or working. It only reads what UmayWorks publishes; nothing is sent anywhere."))
+                                defaultValue: "Shows open UmayWorks tabs and their status in the closed island. Only data published by UmayWorks is read. Nothing is sent anywhere."))
                         .font(.subheadline)
                         .foregroundStyle(permissionMutedText)
                         .fixedSize(horizontal: false, vertical: true)

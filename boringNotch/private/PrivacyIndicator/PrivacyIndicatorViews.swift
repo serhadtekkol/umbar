@@ -2,7 +2,7 @@
 //  PrivacyIndicatorViews.swift
 //  boringNotch
 //
-//  F23 UI: the closed-notch ear, the Şimdi row and the settings section.
+//  F23 UI: the closed indicator, the Şimdi row and the settings section.
 //
 //  Colours follow the macOS convention (green camera, orange microphone)
 //  and always come with a shape: the video and microphone glyphs, so the
@@ -44,65 +44,24 @@ enum PrivacyIndicatorText {
     }
 }
 
-// MARK: - Closed-notch ear
+// MARK: - Closed indicator
 
-/// A narrow tab on the trailing edge of the closed notch, outside
-/// `CaffeinateClosedBadge` when that one is showing, so the two never
-/// cover each other. Declared before Caffeinate's badge in ContentView so
-/// Caffeinate's ear draws over this one's flat inner end.
-struct PrivacyClosedBadge: View {
-    @ObservedObject private var monitor = PrivacyIndicatorMonitor.shared
-    @ObservedObject private var caffeinate = CaffeinateService.shared
-    let isClosed: Bool
-    let height: CGFloat
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let shown = isClosed && height > 0 && monitor.usage.isActive
-        let inner = caffeinate.isActive ? CaffeinateClosedBadge.width(height: height) : 0
-        ZStack {
-            if shown {
-                PrivacyClosedEar(usage: monitor.usage, height: height, innerWidth: inner)
-                    .transition(.ear(inward: -(inner + PrivacyClosedEar.width), reduce: reduceMotion))
-            }
-        }
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: shown)
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: inner)
-    }
-}
-
-/// The tab itself, values in, so the renderer can draw it beside a fixture
-/// Caffeinate ear.
-struct PrivacyClosedEar: View {
+struct PrivacyClosedChip: View {
     let usage: PrivacyUsage
-    let height: CGFloat
-    /// Width of the trailing ears already out (Caffeinate's), which this
-    /// one sits beyond. Its black runs under them, so there is no seam.
-    let innerWidth: CGFloat
-
-    static let width: CGFloat = 18
 
     var body: some View {
-        let total = innerWidth + Self.width
-        VStack(spacing: 3) {
+        HStack(spacing: 4) {
             if usage.camera { glyph("video.fill", PrivacyTokens.camera) }
             if usage.microphone { glyph("mic.fill", PrivacyTokens.microphone) }
         }
-        .frame(width: Self.width, height: height)
-        .frame(width: total, alignment: .trailing)
-        .background(.black, in: UnevenRoundedRectangle(bottomTrailingRadius: 8, topTrailingRadius: 0))
-        .offset(x: total)
-        .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(PrivacyIndicatorText.accessibility(usage))
     }
 
     private func glyph(_ name: String, _ tint: Color) -> some View {
         Image(systemName: name)
-            .font(.system(size: 8, weight: .bold))
+            .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(tint)
-            .frame(height: 9)
     }
 }
 
@@ -147,7 +106,7 @@ struct PrivacyUsageRow: View {
     private func segment(_ symbol: String, _ tint: Color, _ text: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: symbol)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(tint)
             Text(text)
                 .foregroundStyle(PrivacyTokens.textPrimary)
@@ -167,7 +126,7 @@ struct PrivacyIndicatorSettingsSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "privacy.settings.enabled", defaultValue: "Show when the camera or microphone is in use"))
                     Text(String(localized: "privacy.settings.enabled.detail",
-                                defaultValue: "A dot beside the closed notch, and on the Now page the apps using the microphone. macOS does not tell other apps which one uses the camera, so the camera is shown without a name. umbar never turns the microphone on; the camera only for the mirror, while its tab is open. While the mirror is on, the camera dot is hidden."))
+                                defaultValue: "Indicators below the closed notch, and on the Now page the apps using the microphone. macOS does not tell other apps which one uses the camera, so the camera is shown without a name. umbar never turns the microphone on; the camera only for the mirror, while its tab is open. While the mirror is on, the camera indicator is hidden."))
                         .font(.subheadline)
                         .foregroundStyle(permissionMutedText)
                         .fixedSize(horizontal: false, vertical: true)

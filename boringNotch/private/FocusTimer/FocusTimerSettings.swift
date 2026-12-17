@@ -24,7 +24,7 @@ struct FocusTimerSettings: View {
                 Defaults.Toggle(key: .focusTimerEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Focus timer")
-                        Text("Work in focused sessions with breaks in between. The time left shows next to the notch while it runs. It never plays a sound.")
+                        Text("Work in focused sessions with breaks in between. The time left shows below the notch while it runs. It never plays a sound.")
                             .font(.subheadline)
                             .foregroundStyle(permissionMutedText)
                             .fixedSize(horizontal: false, vertical: true)

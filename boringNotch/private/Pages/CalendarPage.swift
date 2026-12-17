@@ -7,9 +7,8 @@
 //  (Calendar first, Reminders after) live here, never on Şimdi, so the
 //  first-use prompt has the page's full room.
 //
-//  The month label and arrows sit in a column left of the grid, not in a row
-//  above it: with the 254 × 45 pt notch the page is 167 pt tall, and a title
-//  row + weekday letters + 6 × 24 pt rows needs 174.
+//  The month and arrows sit beside the grid. Six 22 pt weeks and the
+//  weekday letters fit the 148 pt available below the tallest camera.
 //
 
 import Defaults
@@ -94,9 +93,9 @@ struct CalendarPageContent: View {
     let onAllowReminders: () -> Void
     let onDismissReminders: () -> Void
 
-    static let headerWidth: CGFloat = 76
+    static let headerWidth: CGFloat = 92
     static let gridGap: CGFloat = 12
-    static let listGap: CGFloat = 28
+    static let listGap: CGFloat = 16
 
     private var visible: [EventModel] { access.canList ? CalendarFilter.visible(items) : [] }
 
@@ -106,6 +105,7 @@ struct CalendarPageContent: View {
                 .frame(width: Self.headerWidth, alignment: .topLeading)
             MonthGridView(grid: $grid, selected: $selected, today: now, busyDays: busyDays)
                 .padding(.leading, Self.gridGap)
+            PanelColumnDivider().padding(.leading, Self.listGap)
             dayColumn
                 .padding(.leading, Self.listGap)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -258,8 +258,8 @@ private struct MonthGridView: View {
     let today: Date
     let busyDays: Set<Date>
 
-    static let cell = CGSize(width: 28, height: 24)
-    static let lettersHeight: CGFloat = 12
+    static let cell = CGSize(width: 32, height: 22)
+    static let lettersHeight: CGFloat = 16
     static let width = cell.width * CGFloat(MonthGrid.weekdays)
     static let height = lettersHeight + cell.height * CGFloat(MonthGrid.weeks)
 
@@ -268,7 +268,7 @@ private struct MonthGridView: View {
             HStack(spacing: 0) {
                 ForEach(Array(grid.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(PageTokens.textSecondary)
                         .frame(width: Self.cell.width, height: Self.lettersHeight)
                 }
@@ -340,8 +340,8 @@ private struct DayCell: View {
     let action: () -> Void
     @State private var hovering = false
 
-    /// Today = filled disc (r 8.5), selected = ring outside it (r 10), so a
-    /// day that is both shows both; busy = dot under the ring.
+    /// Today = filled disc, selected = ring outside it, so a
+    /// day that is both shows both; busy = dot beside the ring.
     var body: some View {
         Button(action: action) {
             ZStack {
@@ -354,16 +354,15 @@ private struct DayCell: View {
                     Circle().strokeBorder(PageTokens.textPrimary, lineWidth: 1.5).frame(width: 21, height: 21)
                 }
                 Text(day.formatted(.dateTime.day()))
-                    .font(.system(size: 11, weight: isToday ? .semibold : .medium).monospacedDigit())
+                    .font(.system(size: 12, weight: isToday ? .semibold : .regular).monospacedDigit())
                     .foregroundStyle(isToday ? Color.black : inMonth ? PageTokens.textPrimary : PageTokens.textSecondary)
                 if isBusy {
                     Circle()
                         .fill(PageTokens.textSecondary)
                         .frame(width: 3, height: 3)
-                        .offset(y: 11)
+                        .offset(x: 13)
                 }
             }
-            .offset(y: -1)
             .frame(width: MonthGridView.cell.width, height: MonthGridView.cell.height)
             .contentShape(Rectangle())
         }
@@ -393,7 +392,7 @@ private struct DayTitle: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
@@ -512,7 +511,7 @@ private struct DayRow: View {
             .buttonStyle(.plain)
             .help(event.title)
         }
-        .frame(height: event.isAllDay ? 22 : 30)
+        .frame(height: event.isAllDay ? 24 : 36)
         .accessibilityElement(children: .contain)
     }
 
@@ -635,7 +634,7 @@ private struct AccessRow: View {
                 if let onDismiss {
                     Button(action: onDismiss) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
                     }

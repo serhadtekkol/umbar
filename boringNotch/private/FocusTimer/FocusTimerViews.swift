@@ -2,7 +2,7 @@
 //  FocusTimerViews.swift
 //  boringNotch
 //
-//  F18 UI: Araçlar tile, closed-notch ear, session-end banner.
+//  F18 UI: Araçlar tile, closed indicator, session-end banner.
 //  All visual; the timer never makes a sound.
 //
 
@@ -61,8 +61,10 @@ struct FocusTimerTile: View {
             } else {
                 HStack(spacing: 4) {
                     FocusClockText(state: service.state)
-                        .umbarFont(.numeric, size: 15, weight: 600)
+                        .umbarFont(.numeric, size: 26, weight: 600)
                         .foregroundStyle(PageTokens.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     Spacer(minLength: 4)
                     if service.state.isPaused {
                         iconButton("play.fill", help: String(localized: "focus.help.resume", defaultValue: "Resume")) { service.resume() }
@@ -97,7 +99,7 @@ struct FocusTimerTile: View {
     private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 11, weight: .semibold))
         }
         .buttonStyle(ToolChipStyle())
         .help(help)
@@ -105,48 +107,20 @@ struct FocusTimerTile: View {
     }
 }
 
-/// Closed-notch ear on the leading edge (Caffeinate's tab is on the trailing
-/// edge). Amber while a phase is counting down, gray while paused. It shares
-/// the edge with the F25 timer's ear and steps aside when that one has
-/// priority (LeadingTimeEarPolicy), so the two never draw over each other.
-struct FocusTimerClosedBadge: View {
-    @ObservedObject private var service = FocusTimerService.shared
-    @ObservedObject private var timer = TimerService.shared
-    @Default(.timerEnabled) private var timerEnabled
-    let isClosed: Bool
-    let height: CGFloat
-
-    static let width: CGFloat = 48
-    private var width: CGFloat { Self.width }
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var shown: Bool {
-        isClosed && LeadingTimeEarPolicy.owner(
-            focusActive: !service.state.isIdle, timer: timer.state,
-            alerting: timer.isAlerting, timerEnabled: timerEnabled) == .focus
-    }
+struct FocusTimerClosedChip: View {
+    let state: FocusTimerState
 
     var body: some View {
-        ZStack {
-            if shown { badge }
+        HStack(spacing: 4) {
+            Image(systemName: state.isPaused ? "pause.fill" : "timer")
+                .font(.system(size: 11, weight: .semibold))
+            FocusClockText(state: state)
+                .umbarFont(.numeric, size: 12, weight: 600, design: .rounded)
         }
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: shown)
-    }
-
-    private var badge: some View {
-            FocusClockText(state: service.state)
-                .umbarFont(.numeric, size: 11, weight: 600, design: .rounded)
-                .foregroundStyle(service.state.isPaused ? Color.gray : Color.orange)
-                .frame(width: width, height: height)
-                .background(.black, in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 8))
-                .offset(x: -width)
-                .allowsHitTesting(false)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(phaseTitle(service.state.phase))
-                .accessibilityValue(FocusTimerFormat.clock(service.state.remaining(at: Date())))
-                // Slides out from under the island's leading edge.
-                .transition(.ear(inward: width, reduce: reduceMotion))
+        .foregroundStyle(state.isPaused ? PageTokens.textSecondary : PageTokens.live)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(phaseTitle(state.phase))
+        .accessibilityValue(FocusTimerFormat.clock(state.remaining(at: Date())))
     }
 }
 

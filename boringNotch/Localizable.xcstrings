@@ -193,18 +193,18 @@
         }
       }
     },
-    "A countdown and a stopwatch on the Tools page, in the same card as the focus timer. The time shows next to the notch while it runs.": {
+    "A countdown and a stopwatch on the Tools page, in the same card as the focus timer. The time shows below the notch while it runs.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A countdown and a stopwatch on the Tools page, in the same card as the focus timer. The time shows next to the notch while it runs."
+            "value": "A countdown and a stopwatch on the Tools page, in the same card as the focus timer. The time shows below the notch while it runs."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Araçlar sayfasında, odak zamanlayıcısıyla aynı kartta bir geri sayım ve bir kronometre. Çalışırken süre çentiğin yanında görünür."
+            "value": "Araçlar sayfasında, odak zamanlayıcısıyla aynı kartta bir geri sayım ve bir kronometre. Çalışırken süre çentiğin altında görünür."
           }
         }
       }
@@ -2214,13 +2214,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A dot beside the closed notch, and on the Now page the apps using the microphone. macOS does not tell other apps which one uses the camera, so the camera is shown without a name. umbar never turns the microphone on; the camera only for the mirror, while its tab is open. While the mirror is on, the camera dot is hidden."
+            "value": "Indicators below the closed notch, and on the Now page the apps using the microphone. macOS does not tell other apps which one uses the camera, so the camera is shown without a name. umbar never turns the microphone on; the camera only for the mirror, while its tab is open. While the mirror is on, the camera indicator is hidden."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kapalı notch'un yanında bir nokta, Şimdi sayfasında da mikrofonu kullanan uygulamalar. macOS kamerayı hangi uygulamanın kullandığını başka uygulamalara söylemez; bu yüzden kamera adsız gösterilir. umbar mikrofonu hiçbir zaman açmaz; kamerayı yalnızca ayna için, Ayna sekmesi açıkken açar. Ayna açıkken kamera noktası gösterilmez."
+            "value": "Kapalı çentiğin altında simgeler, Şimdi sayfasında da mikrofonu kullanan uygulamalar. macOS kamerayı hangi uygulamanın kullandığını başka uygulamalara söylemez; bu yüzden kamera adsız gösterilir. umbar mikrofonu hiçbir zaman açmaz; kamerayı yalnızca ayna için, Ayna sekmesi açıkken açar. Ayna açıkken kamera simgesi gösterilmez."
           }
         }
       }
@@ -5841,18 +5841,18 @@
         }
       }
     },
-    "Work in focused sessions with breaks in between. The time left shows next to the notch while it runs. It never plays a sound.": {
+    "Work in focused sessions with breaks in between. The time left shows below the notch while it runs. It never plays a sound.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Work in focused sessions with breaks in between. The time left shows next to the notch while it runs. It never plays a sound."
+            "value": "Work in focused sessions with breaks in between. The time left shows below the notch while it runs. It never plays a sound."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aralara mola koyarak odaklı oturumlarda çalışın. Zamanlayıcı çalışırken kalan süre notch'un yanında görünür. Hiçbir zaman ses çıkarmaz."
+            "value": "Aralara mola koyarak odaklı oturumlarda çalışın. Zamanlayıcı çalışırken kalan süre çentiğin altında görünür. Hiçbir zaman ses çıkarmaz."
           }
         }
       }
@@ -6742,13 +6742,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show the speed next to the closed notch"
+            "value": "Show network speed below the closed notch"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hızı kapalı notch'un yanında göster"
+            "value": "Ağ hızını kapalı çentiğin altında göster"
           }
         }
       }
@@ -11307,13 +11307,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows the agent tabs open in UmayWorks, and beside the closed notch which ones are asking or working. It only reads what UmayWorks publishes; nothing is sent anywhere."
+            "value": "Shows open UmayWorks tabs and their status in the closed island. Only data published by UmayWorks is read. Nothing is sent anywhere."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "UmayWorks'te açık ajan sekmelerini, kapalı çentiğin yanında da hangilerinin soru sorduğunu ya da çalıştığını gösterir. Yalnızca UmayWorks'ün yayımladığını okur; hiçbir yere bir şey gönderilmez."
+            "value": "UmayWorks'te açık ajan sekmelerini ve kapalı adada ajanların durumunu gösterir. Yalnızca UmayWorks'ün yayımladığı veriler okunur. Hiçbir yere veri gönderilmez."
           }
         }
       }

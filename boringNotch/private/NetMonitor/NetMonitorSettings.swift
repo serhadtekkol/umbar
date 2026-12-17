@@ -30,7 +30,7 @@ struct NetMonitorSettings: View {
                     }
                 }
                 Defaults.Toggle(key: .netMonitorShowInClosedNotch) {
-                    Text(String(localized: "netmonitor.settings.closed", defaultValue: "Show the speed next to the closed notch"))
+                    Text(String(localized: "netmonitor.settings.closed", defaultValue: "Show network speed below the closed notch"))
                 }
                 .disabled(!enabled)
             }

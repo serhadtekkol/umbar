@@ -68,48 +68,11 @@ struct CaffeinateTile: View {
     }
 }
 
-/// Closed-notch badge (AC-11.3). Drawn as a small black tab attached to the
-/// trailing edge of the notch shape so it shows next to the hardware notch
-/// whatever else (music, face) is occupying the ears.
-struct CaffeinateClosedBadge: View {
-    @ObservedObject private var service = CaffeinateService.shared
-    let isClosed: Bool
-    let height: CGFloat
-
-    /// How far the ear reaches out past the island's trailing edge, so a
-    /// neighbouring trailing ear can sit beyond it instead of on top of it.
-    static func width(height: CGFloat) -> CGFloat { max(16, height - 8) + 6 }
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
+struct CaffeinateClosedChip: View {
     var body: some View {
-        // The container stays so the ear's insertion and removal animate on
-        // their own spring, whatever transaction flipped the service state.
-        ZStack {
-            if isClosed && service.isActive {
-                CaffeinateClosedEar(height: height)
-                    // Slides out from under the island's trailing edge.
-                    .transition(.ear(inward: -Self.width(height: height), reduce: reduceMotion))
-            }
-        }
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: isClosed && service.isActive)
-    }
-}
-
-/// The tab itself, without the service: the off-screen renderers draw it
-/// without starting a power assertion.
-struct CaffeinateClosedEar: View {
-    let height: CGFloat
-
-    var body: some View {
-        let width = CaffeinateClosedBadge.width(height: height)
         Image(systemName: "cup.and.saucer.fill")
-            .font(.system(size: max(9, width - 14)))
+            .font(.system(size: 13))
             .foregroundStyle(.orange)
-            .frame(width: width, height: height)
-            .background(.black, in: UnevenRoundedRectangle(bottomTrailingRadius: 8, topTrailingRadius: 0))
-            .offset(x: width)
-            .allowsHitTesting(false)
             .accessibilityLabel(String(localized: "caffeinate.badge.a11y", defaultValue: "Caffeinate is on"))
     }
 }

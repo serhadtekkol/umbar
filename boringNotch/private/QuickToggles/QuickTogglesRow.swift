@@ -18,12 +18,10 @@ struct QuickTogglesRow: View {
     /// `store` is injectable for the Debug frame renderer's fixture.
     init(store: QuickTogglesStore = .shared) { self.store = store }
 
-    /// Row height; the "Now" page has ~150 pt under the header and the music
-    /// block needs 128 of it, so the row stays one line.
-    static let height: CGFloat = 22
+    static let height: CGFloat = 28
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             ForEach(QuickToggleKind.allCases, id: \.self) { kind in
                 QuickToggleTile(kind: kind, tile: store.tile(for: kind)) {
                     Task { await store.activate(kind) }
@@ -64,7 +62,7 @@ struct QuickTogglesRow: View {
             HStack(spacing: 4) {
                 if store.devices.isEmpty {
                     Text(String(localized: "quickToggles.bluetooth.noDevices", defaultValue: "No paired devices"))
-                        .font(.caption2)
+                        .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.7))
                 }
                 ForEach(store.devices) { device in
@@ -104,18 +102,18 @@ private struct QuickToggleTile: View {
                     glyph
                 }
                 Text(name)
-                    .font(.caption2.weight(.medium))
+                    .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
                     .fixedSize()
                 if let actionCaption {
                     Text(actionCaption)
-                        .font(.caption2)
+                        .font(.system(size: 11))
                         .opacity(0.75)
                         .lineLimit(1)
                         .fixedSize()
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 12)
             .frame(height: QuickTogglesRow.height)
             .foregroundStyle(foreground)
             .background(Capsule().fill(background))
@@ -167,7 +165,7 @@ private struct QuickToggleTile: View {
     }
 
     private func symbol(_ name: String) -> some View {
-        Image(systemName: name).font(.caption.weight(.semibold))
+        Image(systemName: name).font(.system(size: 12, weight: .semibold))
     }
 
     private var name: String {
@@ -286,7 +284,7 @@ private struct QuickDeviceChip: View {
                         .foregroundStyle(device.isConnected ? Color.black.opacity(0.6) : Color.white.opacity(0.7))
                 }
             }
-            .font(.caption2.weight(.medium))
+            .font(.system(size: 11, weight: .semibold))
             .padding(.horizontal, 7)
             .frame(height: QuickTogglesRow.height)
             .foregroundStyle(device.isConnected ? .black : .white)

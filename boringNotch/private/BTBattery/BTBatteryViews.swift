@@ -90,7 +90,7 @@ struct BTBatteryStrip: View {
     @ObservedObject private var monitor: BTBatteryMonitor
     private let fixture: [BTBatteryDevice]?
 
-    static let height: CGFloat = 22
+    static let height: CGFloat = 24
 
     init(monitor: BTBatteryMonitor = .shared) {
         self.monitor = monitor
@@ -110,7 +110,7 @@ struct BTBatteryStrip: View {
         Group {
             if !devices.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         ForEach(devices) { BTBatteryChip(device: $0) }
                     }
                 }
@@ -134,7 +134,7 @@ private struct BTBatteryChip: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: isLow ? "battery.25" : BTBatteryText.symbol(device.kind))
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(isLow ? Color.orange : PageTokens.textSecondary)
                 .frame(width: 14)
             Text(device.name)

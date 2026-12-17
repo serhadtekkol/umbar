@@ -86,16 +86,12 @@ enum TypefaceRenderer {
     private static func renderTimerEar(notch: CGSize, to url: URL) {
         var watch = TimerEngine()
         watch.startStopwatch(now: Date().addingTimeInterval(-3_725))
-        let ear = TimerClosedEar(state: watch.state, alerting: false, height: notch.height)
-        let root = UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
-            .fill(.black)
-            .frame(width: notch.width, height: notch.height)
-            .background(alignment: .topLeading) { ear }
-            .frame(width: notch.width + 200, height: notch.height + 20, alignment: .top)
+        let root = ClosedStripFixture(notch: notch, items: [.timer(watch.state, alerting: false)])
+            .frame(width: notch.width + 200, height: notch.height + 56, alignment: .top)
             .background(Color(white: 0.85))
             .umbarTypefaceFromDefaults()
             .environment(\.colorScheme, .dark)
-        let session = MotionFrameRenderer.Session(root, size: NSSize(width: notch.width + 200, height: notch.height + 20))
+        let session = MotionFrameRenderer.Session(root, size: NSSize(width: notch.width + 200, height: notch.height + 56))
         capture(session.host, to: url)
         session.close()
     }
@@ -142,7 +138,6 @@ enum TypefaceRenderer {
         let column = TodayColumnContent(agenda: .items(fixtureEvents()), live: [], privacy: .idle, showCalendarPage: {})
         let root = VStack(alignment: .leading, spacing: PanelLayout.headerSpacing) {
             BoringHeader()
-                .frame(height: PanelLayout.headerHeight(notchHeight: notch.height))
             NowFixture(column: column)
                 .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -152,6 +147,8 @@ enum TypefaceRenderer {
         .background(.black)
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: cornerRadiusInsets.opened.bottom,
                                           bottomTrailingRadius: cornerRadiusInsets.opened.bottom))
+        .padding(.bottom, PanelLayout.switcherSpace)
+        .overlay(alignment: .bottom) { TabSelectionView() }
         .padding(10)
         .background(Color(white: 0.85))
         .umbarTypefaceFromDefaults()
@@ -159,7 +156,7 @@ enum TypefaceRenderer {
         .environment(\.colorScheme, .dark)
 
         let session = MotionFrameRenderer.Session(
-            root, size: NSSize(width: openNotchSize.width + 20, height: openNotchSize.height + 20))
+            root, size: NSSize(width: openNotchSize.width + 20, height: openNotchSize.height + PanelLayout.switcherSpace + 20))
         // After onAppear: put the fixture track back over whatever the player reported.
         seedMusic()
         RunLoop.main.run(until: Date().addingTimeInterval(0.2))
