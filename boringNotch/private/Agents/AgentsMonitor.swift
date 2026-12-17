@@ -27,14 +27,6 @@ final class AgentsMonitor: ObservableObject {
 
     /// The latest read while UmayWorks is live; nil when it is not running.
     @Published private(set) var snapshot: AgentsSnapshot?
-    /// Shown in the closed ear for `AgentsBridge.flashDuration`.
-    @Published private(set) var flash: ShownFlash?
-
-    struct ShownFlash: Equatable {
-        let item: AgentItem
-        let text: String
-    }
-
     /// Called for each tab that just started asking.
     var onNewQuestion: ((AgentItem) -> Void)?
 
@@ -45,7 +37,6 @@ final class AgentsMonitor: ObservableObject {
     private var lastModified: Date?
     private var lastRead: AgentsSnapshot?
     private var tracker = AgentsChangeTracker()
-    private var flashUntil = Date.distantPast
 
     private init() {}
 
@@ -90,11 +81,10 @@ final class AgentsMonitor: ObservableObject {
         let now = Date()
         let change = tracker.update(live)
         if live != snapshot { snapshot = live }
+        // Under the closed island like the Bluetooth connect glance: in the
+        // island's own backdrop, and below the music row instead of in place of it.
         if let new = change.newFlash, let item = live?.items.first(where: { $0.id == new.id }) {
-            flash = ShownFlash(item: item, text: new.text)
-            flashUntil = now.addingTimeInterval(AgentsBridge.flashDuration)
-        } else if flash != nil && (live == nil || now >= flashUntil) {
-            flash = nil
+            LiveActivityCenter.shared.flash(.agentFlash(item: item, text: new.text, now: now))
         }
         for item in change.newQuestions {
             log.debug("question from tab \(item.index, privacy: .public)")

@@ -511,8 +511,7 @@ enum PanelPageRenderer {
 
     /// The closed agent ear in each state beside a stand-in island, on one sheet.
     private static func renderAgentEars(to url: URL) {
-        let item = agentsFixture().items[1]
-        let cases: [AgentEarContent] = [.question(2), .working(3), .flash(project: item.project, text: "bitti", state: .done)]
+        let cases: [AgentEarContent] = [.question(2), .working(3)]
         let height: CGFloat = 32
         let sheet = VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(cases.enumerated()), id: \.offset) { _, content in

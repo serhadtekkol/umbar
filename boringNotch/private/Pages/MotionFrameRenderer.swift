@@ -53,6 +53,14 @@
 //    screenedge-…                the screen edge glow; see ScreenEdgeGlowRenderer
 //    critter-…                   the idle critter crossing; see CritterRenderer
 //    drip-…                      the liquid drip under the island; see DripRenderer
+//    agents-<case>-<backdrop>-<notch>-<ms>.png  an agent tab's "bitti" /
+//                                "başladı" strip arriving under the closed
+//                                island (case: done, started, music) and
+//                                agents-<case>-out-… as it leaves after 5 s;
+//                                backdrop: the notchBackdropStyle it ran with
+//                                (run again with -notchBackdropStyle frosted
+//                                -notchGlassWhenClosed YES; cacheDisplay draws
+//                                no blur, so glass shows its tint only)
 //    music-still-<case>-<notch>-<bg>.png  the closed island playing, with the
 //                                song name (case: long, short; bg: light,
 //                                dark). Run with -closedSongTitleEnabled NO
@@ -65,6 +73,7 @@
 
 #if DEBUG
 import AppKit
+import Defaults
 import SwiftUI
 
 @MainActor
@@ -100,6 +109,9 @@ enum MotionFrameRenderer {
         case "music":
             notches.forEach { renderClosedMusic(notch: $0, out: out) }
             exit(0)
+        case "agents":
+            notches.forEach { renderAgentFlash(notch: $0, out: out) }
+            exit(0)
         case "tabs":
             notches.forEach { renderPageChanges(notch: $0, out: out) }
             exit(0)
@@ -115,6 +127,7 @@ enum MotionFrameRenderer {
             renderTimerEar(notch: notch, out: out)
             renderHover(notch: notch, out: out)
             renderClosedMusic(notch: notch, out: out)
+            renderAgentFlash(notch: notch, out: out)
         }
         renderWiFiConfirm(out: out)
         renderUndoChip(out: out)
@@ -475,6 +488,53 @@ enum MotionFrameRenderer {
         RunLoop.main.run(until: Date().addingTimeInterval(BTConnectGlancePolicy.duration))
         session.play(change: {}, name: { out.appendingPathComponent("bt-glance-out-\(tag)-\($0).png") })
         session.close()
+    }
+
+    // MARK: Agent flash
+
+    /// The real closed island as a UmayWorks tab finishes or starts, without
+    /// and with music. The backdrop comes from launch arguments, never written
+    /// here: the Debug build shares the installed app's defaults.
+    private static func renderAgentFlash(notch: CGSize, out: URL) {
+        let tag = "\(Int(notch.width))x\(Int(notch.height))"
+        let music = MusicManager.shared
+        let backdrop = Defaults[.notchBackdropStyle].rawValue
+        func item(_ project: String, _ state: AgentState) -> AgentItem {
+            AgentItem(id: UUID(), index: 1, project: project, tool: "Claude", model: nil, state: state,
+                      detail: "", since: Date())
+        }
+        let cases: [(String, AgentItem, String, Bool)] = [
+            ("done", item("serterm-with-a-really-long-project-name", .done), "bitti", false),
+            ("started", item("toolbarcakmasi", .working), "başladı", false),
+            ("music", item("kanban", .done), "bitti", true),
+        ]
+        for (name, agent, text, withMusic) in cases {
+            if withMusic {
+                // Let the real player's first report pass before the fixture track.
+                RunLoop.main.run(until: Date().addingTimeInterval(1))
+                seedMusic()
+            } else {
+                music.isPlaying = false
+                music.isPlayerIdle = true
+            }
+            let vm = fixtureViewModel(notch: notch)
+            vm.notchSize = notch
+            let root = ContentView()
+                .environmentObject(vm)
+                .frame(width: windowSize.width, height: 100, alignment: .top)
+                .background(Color(white: 0.85))
+            let session = Session(root, size: NSSize(width: windowSize.width, height: 100))
+            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            let prefix = "agents-\(name)-\(backdrop)-\(tag)"
+            session.play(change: {
+                LiveActivityCenter.shared.flash(.agentFlash(item: agent, text: text, now: Date()))
+            }, name: { out.appendingPathComponent("\(prefix)-\($0).png") })
+            RunLoop.main.run(until: Date().addingTimeInterval(AgentsBridge.flashDuration - 0.8))
+            session.play(change: {}, name: { out.appendingPathComponent("agents-\(name)-out-\(backdrop)-\(tag)-\($0).png") })
+            session.close()
+        }
+        music.isPlaying = false
+        music.isPlayerIdle = true
     }
 
     // MARK: Headphone connect glance
