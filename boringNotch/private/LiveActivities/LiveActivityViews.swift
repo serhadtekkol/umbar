@@ -19,7 +19,6 @@ private enum LiveTokens {
     static let textPrimary = Color(red: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF7 / 255)
     static let textSecondary = Color(red: 0xA1 / 255, green: 0xA1 / 255, blue: 0xA6 / 255)
     static let track = Color(red: 0x7C / 255, green: 0x7C / 255, blue: 0x80 / 255)
-    static let raised = Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255)
     /// Amber means "live" only, always with a shape (rule 3).
     static let live = Color(red: 0xFF / 255, green: 0xC3 / 255, blue: 0x5C / 255)
     static let success = Color(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255)
@@ -250,7 +249,7 @@ struct LiveActivityList: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
                     .frame(height: 24)
-                    .background(LiveTokens.raised, in: Capsule())
+                    .pageTile(radius: 12)
             }
         }
         .accessibilityElement(children: .contain)
