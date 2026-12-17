@@ -88,9 +88,25 @@ private struct ScrollMonitor: NSViewRepresentable {
             removeMonitor()
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self, weak view] event in
                 guard let self = self, event.window === view?.window else { return event }
+                // A scroll over a list that can scroll belongs to the list, not to the open/close gesture.
+                if Self.isOverScrollableContent(event) { self.accumulated = 0; return event }
                 self.handleScroll(event)
                 return event
             }
+        }
+
+        static func isOverScrollableContent(_ event: NSEvent) -> Bool {
+            guard let content = event.window?.contentView else { return false }
+            let point = content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow
+            var view = content.hitTest(point)
+            while let current = view {
+                if let scroll = current as? NSScrollView, let document = scroll.documentView {
+                    let clip = scroll.contentView.bounds.size
+                    if document.frame.height > clip.height + 1 || document.frame.width > clip.width + 1 { return true }
+                }
+                view = current.superview
+            }
+            return false
         }
 
         func removeMonitor() {
