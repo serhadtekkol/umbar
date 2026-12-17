@@ -185,12 +185,12 @@ struct NotchPermissionPrompt: View {
                 Image(systemName: state.glyph(systemImage))
                     .accessibilityHidden(true)
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
+            .font(PageTokens.body.weight(.semibold))
+            .foregroundStyle(PageTokens.textPrimary)
 
             Text(state.message(reason: reason, denied: deniedMessage))
-                .font(.caption)
-                .foregroundStyle(Color(white: 0.65))
+                .font(PageTokens.caption)
+                .foregroundStyle(PageTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
@@ -202,7 +202,7 @@ struct NotchPermissionPrompt: View {
                     Button("Allow Access", action: onAllow)
                 }
             }
-            .buttonStyle(NotchCapsuleButtonStyle())
+            .buttonStyle(PageButtonStyle(primary: true))
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

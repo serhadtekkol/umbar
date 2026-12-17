@@ -151,6 +151,8 @@ struct CalendarPageContent: View {
                     pane: .reminders,
                     onAllow: onAllowReminders)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(PageTokens.m)
+                .pageTile()
             } else {
                 // First use of the calendar is where Calendar access is asked
                 // for, never at launch (AC-1.12, #59); AC-6.5 when declined.
@@ -163,6 +165,8 @@ struct CalendarPageContent: View {
                     pane: .calendars,
                     onAllow: onAllowCalendar)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(PageTokens.m)
+                .pageTile()
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -200,14 +204,14 @@ private struct MonthHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(grid.month.formatted(.dateTime.month(.wide)))
-                .font(.system(size: 15, weight: .semibold))
+                .font(PageTokens.sectionTitle)
                 .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(height: 20, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
             Text(grid.month.formatted(.dateTime.year()))
-                .font(.system(size: 13).monospacedDigit())
+                .font(PageTokens.caption.monospacedDigit())
                 .foregroundStyle(PageTokens.textSecondary)
                 .frame(height: 18, alignment: .leading)
             HStack(spacing: 0) {
@@ -223,8 +227,7 @@ private struct MonthHeader: View {
                     selected = day
                     if !grid.isInMonth(day) { grid = MonthGrid(containing: day, calendar: grid.calendar) }
                 }
-                .buttonStyle(NotchSecondaryCapsuleButtonStyle())
-                .frame(minHeight: 24)
+                .buttonStyle(PageButtonStyle())
                 .transition(.opacity)
             }
         }
@@ -268,7 +271,7 @@ private struct MonthGridView: View {
             HStack(spacing: 0) {
                 ForEach(Array(grid.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(PageTokens.button)
                         .foregroundStyle(PageTokens.textSecondary)
                         .frame(width: Self.cell.width, height: Self.lettersHeight)
                 }
@@ -392,13 +395,13 @@ private struct DayTitle: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(.system(size: 13, weight: .semibold))
+                .font(PageTokens.sectionTitle)
                 .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             if isToday {
                 Text(String(localized: "calendar.today", defaultValue: "Today"))
-                    .font(.system(size: 11))
+                    .font(PageTokens.caption)
                     .foregroundStyle(PageTokens.textSecondary)
             }
         }
@@ -420,7 +423,7 @@ private struct DayList: View {
                 Text(isToday
                      ? String(localized: "calendar.day.emptyToday", defaultValue: "Nothing today")
                      : String(localized: "calendar.day.empty", defaultValue: "Nothing on this day"))
-                    .font(.system(size: 12))
+                    .font(PageTokens.body)
             }
             .foregroundStyle(PageTokens.textSecondary)
             .frame(maxHeight: .infinity, alignment: .top)
@@ -431,7 +434,7 @@ private struct DayList: View {
                     ForEach(agenda.overdue) { DayRow(event: $0, now: now, overdue: true) }
                     if !agenda.allDay.isEmpty {
                         Text(String(localized: "now.today.allDay", defaultValue: "All day"))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(PageTokens.button)
                             .foregroundStyle(PageTokens.textSecondary)
                             .frame(height: 18, alignment: .bottom)
                             .accessibilityAddTraits(.isHeader)
@@ -487,7 +490,7 @@ private struct DayRow: View {
                     if event.isAllDay {
                         title
                         Text(meta)
-                            .font(.system(size: 11))
+                            .font(PageTokens.caption)
                             .foregroundStyle(PageTokens.textSecondary)
                             .lineLimit(1)
                             .layoutPriority(-1)
@@ -620,21 +623,21 @@ private struct AccessRow: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: state.glyph(glyph))
-                .font(.system(size: 11, weight: .semibold))
+                .font(PageTokens.button)
                 .accessibilityHidden(true)
             Text(text)
-                .font(.system(size: 11))
+                .font(PageTokens.caption)
                 .lineLimit(1)
                 .minimumScaleFactor(0.9)
             Spacer(minLength: 4)
             switch state {
             case .notDetermined:
                 Button(String(localized: "calendar.access.allow", defaultValue: "Allow"), action: onAllow)
-                    .buttonStyle(NotchCapsuleButtonStyle())
+                    .buttonStyle(PageButtonStyle(primary: true))
                 if let onDismiss {
                     Button(action: onDismiss) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(PageTokens.button)
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
                     }
@@ -644,7 +647,7 @@ private struct AccessRow: View {
                 }
             case .denied:
                 Button(String(localized: "calendar.access.openSettings", defaultValue: "Open Settings")) { pane.open() }
-                    .buttonStyle(NotchSecondaryCapsuleButtonStyle())
+                    .buttonStyle(PageButtonStyle())
             case .restricted, .granted:
                 EmptyView()
             }
