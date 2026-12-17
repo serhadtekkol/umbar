@@ -134,19 +134,17 @@ struct AgentsPageContent: View {
     /// Render only: a fixed clock, so elapsed times read the same every run.
     var now: Date? = nil
 
-    private static let sideWidth: CGFloat = 184
-    private static let rowHeight: CGFloat = 46
-    private static let rowGap: CGFloat = 4
+    private static let rowHeight: CGFloat = 44
+    private static let rowGap = PageTokens.tileGap
 
     var body: some View {
         if let snapshot, !snapshot.items.isEmpty {
-            HStack(alignment: .top, spacing: PageTokens.l) {
+            PageColumns {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
                     list(snapshot.items, now: now ?? context.date)
                 }
-                PanelColumnDivider()
+            } side: {
                 side(snapshot)
-                    .frame(width: Self.sideWidth, alignment: .topLeading)
             }
         } else {
             empty(running: snapshot != nil)
@@ -171,18 +169,18 @@ struct AgentsPageContent: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Text(verbatim: item.project)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(PageTokens.sectionTitle)
                             .foregroundStyle(PageTokens.textPrimary)
                             .lineLimit(1)
                         // Whole, so a long project name truncates instead of the tab number.
                         Text(verbatim: [AgentsText.tab(item), item.model].compactMap { $0 }.joined(separator: " · "))
-                            .font(.system(size: 11))
+                            .font(PageTokens.caption)
                             .foregroundStyle(PageTokens.textSecondary)
                             .lineLimit(1)
                             .frame(maxWidth: 172, alignment: .leading)
                     }
                     Text(verbatim: item.detail)
-                        .font(.system(size: 11))
+                        .font(PageTokens.caption)
                         .foregroundStyle(asking ? AgentTokens.question : PageTokens.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -190,10 +188,10 @@ struct AgentsPageContent: View {
                 Spacer(minLength: 6)
                 if asking {
                     Text(String(localized: "agents.row.answer", defaultValue: "Answer"))
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(PageTokens.button)
                         .foregroundStyle(AgentTokens.question)
                         .padding(.horizontal, 10)
-                        .frame(minHeight: 24)
+                        .frame(minHeight: PageTokens.buttonHeight)
                         .fixedSize()
                         .background(AgentTokens.question.opacity(0.16), in: Capsule())
                 } else {
@@ -205,12 +203,7 @@ struct AgentsPageContent: View {
             .padding(.horizontal, PageTokens.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: Self.rowHeight)
-            // Faint, translucent rows with a hairline edge: they read on solid black and on glass alike.
-            .background {
-                let shape = RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous)
-                shape.fill(asking ? AgentTokens.question.opacity(0.08) : Color.white.opacity(0.035))
-                    .overlay(shape.strokeBorder(asking ? AgentTokens.question.opacity(0.22) : Color.white.opacity(0.06), lineWidth: 0.5))
-            }
+            .pageTile(tint: asking ? AgentTokens.question : nil)
             .contentShape(RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
         }
         .buttonStyle(IslandPressStyle())
@@ -246,7 +239,7 @@ struct AgentsPageContent: View {
                 ForEach(snapshot.quotas.prefix(4), id: \.title) { quota in
                     HStack(alignment: .center, spacing: 8) {
                         Text(verbatim: quota.title)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(PageTokens.caption.weight(.semibold))
                             .foregroundStyle(PageTokens.textPrimary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
@@ -299,12 +292,12 @@ struct AgentsPageContent: View {
             Text(running
                  ? String(localized: "agents.empty.noTabs", defaultValue: "No agent tabs open")
                  : String(localized: "agents.empty.notRunning", defaultValue: "UmayWorks is not running"))
-                .font(.system(size: 13, weight: .semibold))
+                .font(PageTokens.sectionTitle)
                 .foregroundStyle(PageTokens.textPrimary)
             Text(running
                  ? String(localized: "agents.empty.noTabs.detail", defaultValue: "Claude and Antigravity tabs you open in UmayWorks show up here.")
                  : String(localized: "agents.empty.notRunning.detail", defaultValue: "Open UmayWorks to see its agent tabs here."))
-                .font(.system(size: 11))
+                .font(PageTokens.caption)
                 .foregroundStyle(PageTokens.textSecondary)
                 .multilineTextAlignment(.center)
         }

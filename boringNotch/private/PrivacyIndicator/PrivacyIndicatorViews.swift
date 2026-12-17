@@ -14,7 +14,6 @@ import SwiftUI
 
 private enum PrivacyTokens {
     static let textPrimary = Color(red: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF7 / 255)
-    static let raised = Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255)
     /// systemGreen / systemOrange dark-mode values, as in the menu bar dot.
     static let camera = Color(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255)
     static let microphone = Color(red: 0xFF / 255, green: 0x9F / 255, blue: 0x0A / 255)
@@ -96,7 +95,7 @@ struct PrivacyUsageRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
             .frame(height: 24)
-            .background(PrivacyTokens.raised, in: Capsule())
+            .pageTile(radius: 12)
             .help(PrivacyIndicatorText.accessibility(usage))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(PrivacyIndicatorText.accessibility(usage))

@@ -152,7 +152,7 @@ private struct BTBatteryChip: View {
         }
         .padding(.horizontal, 8)
         .frame(height: BTBatteryStrip.height)
-        .background(Capsule().fill(PageTokens.raised))
+        .pageTile(radius: BTBatteryStrip.height / 2)
         .help(device.name)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(device.name)

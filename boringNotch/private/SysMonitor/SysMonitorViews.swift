@@ -12,12 +12,6 @@
 import Defaults
 import SwiftUI
 
-private enum SysTokens {
-    static let textPrimary = Color(red: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF7 / 255)
-    static let textSecondary = Color(red: 0xA1 / 255, green: 0xA1 / 255, blue: 0xA6 / 255)
-    static let hairline = Color(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255)
-}
-
 enum SysStrings {
     static func thermal(_ level: SysThermalLevel) -> String {
         switch level {
@@ -65,14 +59,13 @@ struct SysStatsRow: View {
             divider
             topAppsCell.frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(.horizontal, PageTokens.m)
         .frame(height: Self.height)
-        .overlay(alignment: .top) {
-            Rectangle().fill(SysTokens.hairline).frame(height: 1).offset(y: -4)
-        }
+        .pageTile()
     }
 
     private var divider: some View {
-        Rectangle().fill(SysTokens.hairline).frame(width: 1, height: 24).padding(.horizontal, 12)
+        Rectangle().fill(PageTokens.hairline).frame(width: 1, height: 24).padding(.horizontal, 12)
     }
 
     private var cpuCell: some View {
@@ -127,7 +120,7 @@ struct SysStatsRow: View {
                         appList(apps, truncating: false)
                         appList(Array(apps.prefix(1)), truncating: true)
                     }
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(PageTokens.body.weight(.semibold))
                 }
                 labelText(label)
             }
@@ -143,16 +136,16 @@ struct SysStatsRow: View {
         HStack(spacing: 4) {
             ForEach(Array(apps.enumerated()), id: \.offset) { index, app in
                 if index > 0 {
-                    Text("\u{00B7}").foregroundStyle(SysTokens.textSecondary)
+                    Text("\u{00B7}").foregroundStyle(PageTokens.textSecondary)
                 }
                 Text(app.name)
-                    .foregroundStyle(SysTokens.textPrimary)
+                    .foregroundStyle(PageTokens.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .fixedSize(horizontal: !truncating, vertical: false)
                 Text(SysFormat.percent(app.cpu))
                     .monospacedDigit()
-                    .foregroundStyle(SysTokens.textSecondary)
+                    .foregroundStyle(PageTokens.textSecondary)
                     .fixedSize()
             }
         }
@@ -171,24 +164,24 @@ struct SysStatsRow: View {
 
     private func glyph(_ name: String, emphasized: Bool) -> some View {
         Image(systemName: name)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(emphasized ? SysTokens.textPrimary : SysTokens.textSecondary)
+            .font(PageTokens.sectionTitle)
+            .foregroundStyle(emphasized ? PageTokens.textPrimary : PageTokens.textSecondary)
             .frame(width: 13)
             .accessibilityHidden(true)
     }
 
     private func valueText(_ text: String, emphasized: Bool) -> some View {
         Text(text)
-            .font(.system(size: 13, weight: emphasized ? .semibold : .regular).monospacedDigit())
-            .foregroundStyle(SysTokens.textPrimary)
+            .font(PageTokens.body.weight(emphasized ? .semibold : .regular).monospacedDigit())
+            .foregroundStyle(PageTokens.textPrimary)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
     }
 
     private func labelText(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11))
-            .foregroundStyle(SysTokens.textSecondary)
+            .font(PageTokens.caption)
+            .foregroundStyle(PageTokens.textSecondary)
             .lineLimit(1)
             .truncationMode(.tail)
     }

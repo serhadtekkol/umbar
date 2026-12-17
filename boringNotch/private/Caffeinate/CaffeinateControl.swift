@@ -23,13 +23,13 @@ struct CaffeinateTile: View {
         ) {
             if service.isActive {
                 Button(String(localized: "tools.turnOff", defaultValue: "Turn off")) { service.stop() }
-                    .buttonStyle(ToolChipStyle())
+                    .buttonStyle(PageButtonStyle())
                     .help(String(localized: "caffeinate.help.on", defaultValue: "Keeping the Mac awake. Click to turn off."))
             } else {
                 HStack(spacing: 4) {
                     ForEach(CaffeinateDuration.allCases, id: \.self) { duration in
                         Button(Self.label(for: duration)) { service.start(duration) }
-                            .buttonStyle(ToolChipStyle())
+                            .buttonStyle(PageButtonStyle())
                             .accessibilityLabel(Self.accessibilityLabel(for: duration))
                     }
                 }

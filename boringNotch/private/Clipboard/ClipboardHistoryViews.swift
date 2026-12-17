@@ -38,7 +38,7 @@ struct ShelfPage: View {
     private var clipboardEnabled: Bool { clipboardEnabledOverride ?? clipboardOn }
 
     /// Height of the switch row; the content gets the rest of the page.
-    static let switchRowHeight: CGFloat = 28
+    static let switchRowHeight: CGFloat = PageTokens.buttonHeight
 
     private var section: ShelfPageSection {
         if !shelfOn { return .clipboard }
@@ -88,11 +88,11 @@ struct ShelfSectionSwitch: View {
                 Button { select(section) } label: {
                     Label(Self.title(section), systemImage: Self.icon(section))
                         .labelStyle(.titleAndIcon)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(PageTokens.button)
                         .foregroundStyle(isOn ? PageTokens.textPrimary : PageTokens.textSecondary)
                         .padding(.horizontal, 10)
                         .frame(height: ShelfPage.switchRowHeight - 4)
-                        .background(isOn ? PageTokens.raisedStrong : .clear, in: Capsule())
+                        .background(isOn ? PageTokens.tileFillSelected : .clear, in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -100,7 +100,7 @@ struct ShelfSectionSwitch: View {
             }
         }
         .padding(2)
-        .background(PageTokens.raised, in: Capsule())
+        .pageTile(radius: ShelfPage.switchRowHeight / 2)
         .accessibilityElement(children: .contain)
     }
 
@@ -138,14 +138,9 @@ struct ClipboardClearAllButton: View {
             Text(confirming
                  ? String(localized: "clipboard.clearAll.confirm", defaultValue: "Clear all?")
                  : String(localized: "clipboard.clearAll", defaultValue: "Clear all"))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(confirming ? Color.black : PageTokens.textSecondary)
-                .padding(.horizontal, 10)
-                .frame(height: ShelfPage.switchRowHeight)
-                .background(confirming ? PageTokens.live : PageTokens.raised, in: Capsule())
-                .contentShape(Capsule())
+                .padding(.horizontal, 2)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PageButtonStyle(primary: confirming))
     }
 }
 
@@ -160,7 +155,7 @@ struct ClipboardHistoryStrip: View {
                 empty
             } else {
                 ScrollView(.horizontal) {
-                    HStack(spacing: PageTokens.s) {
+                    HStack(spacing: PageTokens.tileGap) {
                         if model.permissionRequired {
                             ClipboardPermissionCard { model.openPasteboardPrivacySettings() }
                         }
@@ -186,14 +181,14 @@ struct ClipboardHistoryStrip: View {
                 .foregroundStyle(PageTokens.textSecondary)
                 .imageScale(.large)
             Text(String(localized: "clipboard.empty.title", defaultValue: "What you copy shows up here"))
-                .font(.system(size: 13, weight: .semibold))
+                .font(PageTokens.sectionTitle)
                 .foregroundStyle(PageTokens.textPrimary)
             Text(String(localized: "clipboard.empty.detail", defaultValue: "Items apps mark as private and copies from known password managers are not saved."))
-                .font(.system(size: 11))
+                .font(PageTokens.caption)
                 .foregroundStyle(PageTokens.textSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(PageTokens.raised.opacity(0.5), in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
+        .pageTile()
     }
 }
 
@@ -210,29 +205,21 @@ struct ClipboardHistoryOffCard: View {
                 .foregroundStyle(PageTokens.textSecondary)
                 .imageScale(.large)
             Text(String(localized: "clipboard.off.title", defaultValue: "Clipboard history is off"))
-                .font(.system(size: 13, weight: .semibold))
+                .font(PageTokens.sectionTitle)
                 .foregroundStyle(PageTokens.textPrimary)
             Text(String(localized: "clipboard.off.detail",
                         defaultValue: "Turn it on to keep what you copy here and copy it again with a click. It stays on this Mac."))
-                .font(.system(size: 11))
+                .font(PageTokens.caption)
                 .foregroundStyle(PageTokens.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(action: turnOn) {
-                Text(String(localized: "clipboard.off.turnOn", defaultValue: "Turn On"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(PageTokens.textPrimary)
-                    .padding(.horizontal, 12)
-                    .frame(height: 22)
-                    .background(PageTokens.raisedStrong, in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
+            Button(String(localized: "clipboard.off.turnOn", defaultValue: "Turn On"), action: turnOn)
+                .buttonStyle(PageButtonStyle(primary: true))
             .padding(.top, 2)
         }
         .padding(.horizontal, PageTokens.s)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(PageTokens.raised.opacity(0.5), in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
+        .pageTile()
     }
 }
 
@@ -254,15 +241,14 @@ struct ClipboardItemCard: View {
                 preview
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 Text(footer)
-                    .font(.system(size: 11))
+                    .font(PageTokens.caption)
                     .foregroundStyle(PageTokens.textSecondary)
                     .lineLimit(1)
             }
             .padding(PageTokens.m)
             .frame(width: Self.width)
             .frame(maxHeight: .infinity)
-            .background(hovering ? PageTokens.raisedStrong : PageTokens.raised,
-                        in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
+            .pageTile(selected: hovering)
             .overlay { if justCopied { copiedBadge } }
             .contentShape(RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
         }
@@ -296,7 +282,7 @@ struct ClipboardItemCard: View {
         switch item.content {
         case .text(let text):
             Text(Self.collapsed(text))
-                .font(.system(size: 12))
+                .font(PageTokens.body)
                 .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(4)
                 .multilineTextAlignment(.leading)
@@ -309,17 +295,19 @@ struct ClipboardItemCard: View {
                     .foregroundStyle(PageTokens.textPrimary)
                     .lineLimit(1)
                 Text(parts.rest)
-                    .font(.system(size: 11))
+                    .font(PageTokens.caption)
                     .foregroundStyle(PageTokens.textSecondary)
                     .lineLimit(4)
             }
         case .image:
             if let thumbnail {
-                Image(nsImage: thumbnail)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // In an overlay, so the picture's own size never asks the card to grow.
+                Color.clear.overlay {
+                    Image(nsImage: thumbnail)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                }
             } else {
                 Image(systemName: "photo")
                     .foregroundStyle(PageTokens.textSecondary)
@@ -397,23 +385,17 @@ struct ClipboardPermissionCard: View {
                 .foregroundStyle(PageTokens.textPrimary)
             Text(String(localized: "clipboard.permission.detail",
                         defaultValue: "To save copies, set umbar to Allow under Paste from Other Apps."))
-                .font(.system(size: 11))
+                .font(PageTokens.caption)
                 .foregroundStyle(PageTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button(action: openSettings) {
-                Text(String(localized: "clipboard.permission.open", defaultValue: "Open Settings"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(PageTokens.textPrimary)
-                    .padding(.horizontal, 10)
-                    .frame(height: 22)
-                    .background(PageTokens.raisedStrong, in: Capsule())
-            }
-            .buttonStyle(.plain)
+            Button(String(localized: "clipboard.permission.open", defaultValue: "Open Settings"), action: openSettings)
+                .buttonStyle(PageButtonStyle(primary: true))
         }
-        .padding(PageTokens.s)
+        .padding(.horizontal, PageTokens.m)
+        .padding(.vertical, PageTokens.s)
         .frame(width: 196)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(PageTokens.raised, in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
+        .pageTile()
     }
 }
