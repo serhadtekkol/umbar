@@ -50,7 +50,13 @@ struct ExpandedItem {
 class BoringViewCoordinator: ObservableObject {
     static let shared = BoringViewCoordinator()
 
-    @Published var currentView: NotchViews = .home
+    /// Kept across launches so "Remember last tab" survives a restart; never restored onto the mirror (camera).
+    @Published var currentView: NotchViews = {
+        let saved = NotchViews(rawValue: UserDefaults.standard.string(forKey: "lastNotchView") ?? "") ?? .home
+        return saved == .mirror ? .home : saved
+    }() {
+        didSet { UserDefaults.standard.set(currentView.rawValue, forKey: "lastNotchView") }
+    }
     @Published var helloAnimationRunning: Bool = false
     private var sneakPeekDispatch: DispatchWorkItem?
     private var expandingViewDispatch: DispatchWorkItem?
@@ -60,7 +66,7 @@ class BoringViewCoordinator: ObservableObject {
     @AppStorage("musicLiveActivityEnabled") var musicLiveActivityEnabled: Bool = true
     @AppStorage("currentMicStatus") var currentMicStatus: Bool = true
 
-    @AppStorage("openLastTabByDefault") var openLastTabByDefault: Bool = false
+    @AppStorage("openLastTabByDefault") var openLastTabByDefault: Bool = true
     
     @Default(.hudReplacement) var hudReplacement: Bool
     

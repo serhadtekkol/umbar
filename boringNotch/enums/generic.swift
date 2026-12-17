@@ -25,7 +25,7 @@ public enum NotchState {
 }
 
 /// The open panel's pages, in tab order (design-language §5.2).
-public enum NotchViews: CaseIterable {
+public enum NotchViews: String, CaseIterable {
     case home
     case shelf
     case calendar
