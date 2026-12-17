@@ -97,6 +97,7 @@ struct PanelTab: Identifiable, Equatable {
             Defaults[.quickTogglesEnabled] || Defaults[.caffeinateEnabled]
                 || Defaults[.focusTimerEnabled] || Defaults[.timerEnabled]
                 || Defaults[.eyeBreakEnabled] || Defaults[.btBatteryEnabled]
+                || Defaults[.displayBrightnessEnabled]
         case .mirror: Defaults[.mirrorEnabled]
         case .agents: Defaults[.agentsTabEnabled]
         }

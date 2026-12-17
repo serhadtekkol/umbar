@@ -352,6 +352,8 @@
 				AudioLevel/AudioLevelMeter.swift,
 				AudioLevel/AudioTapTargeting.swift,
 				BTBattery/BTBatteryCore.swift,
+				Brightness/BrightnessCore.swift,
+				Brightness/DDCPacket.swift,
 				Caffeinate/CaffeinatePolicy.swift,
 				ClosedMusic/ClosedMusicLayout.swift,
 				Clipboard/ClipboardHistoryCore.swift,

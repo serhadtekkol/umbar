@@ -20,6 +20,7 @@ struct ToolsPage: View {
     @Default(.timerEnabled) private var timerOn
     @Default(.eyeBreakEnabled) private var eyeBreakOn
     @Default(.btBatteryEnabled) private var btBatteryOn
+    @Default(.displayBrightnessEnabled) private var brightnessOn
     #if DEBUG
     /// The frame renderer's Bluetooth devices; nil reads the monitor.
     private var btFixture: [BTBatteryDevice]?
@@ -59,6 +60,7 @@ struct ToolsPage: View {
                 .frame(maxHeight: 96)
                 .background(PageTokens.raised, in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
             }
+            if brightnessOn { DisplayBrightnessTile() }
         }
         .frame(maxHeight: .infinity, alignment: .center)
     }

@@ -35,6 +35,7 @@ struct TabSelectionView: View {
     @Default(.clipboardHistoryEnabled) private var clipboardOn
     @Default(.timerEnabled) private var timerOn
     @Default(.btBatteryEnabled) private var batteriesOn
+    @Default(.displayBrightnessEnabled) private var brightnessOn
     @Namespace private var selection
 
     /// The page actually shown: Şimdi stands in for a page that was turned off.
