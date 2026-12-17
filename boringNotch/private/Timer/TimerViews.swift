@@ -126,7 +126,7 @@ private func iconButton(_ symbol: String, help: String, action: @escaping () -> 
     Button(action: action) {
         Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
     }
-    .buttonStyle(ToolChipStyle())
+    .buttonStyle(PageButtonStyle())
     .help(help)
     .accessibilityLabel(help)
 }
@@ -171,9 +171,9 @@ struct CountdownTile: View {
             if service.isAlerting {
                 HStack(spacing: 4) {
                     Button(String(localized: "timer.alert.ok", defaultValue: "OK")) { service.dismissAlert() }
-                        .buttonStyle(ToolChipStyle())
+                        .buttonStyle(PageButtonStyle())
                     Button(String(localized: "timer.again", defaultValue: "Again")) { service.restartCountdown() }
-                        .buttonStyle(ToolChipStyle())
+                        .buttonStyle(PageButtonStyle())
                         .help(minutesLabel(lastMinutes))
                 }
             } else if let own {
@@ -195,7 +195,7 @@ struct CountdownTile: View {
                 HStack(spacing: 4) {
                     ForEach(Self.presets, id: \.self) { minutes in
                         Button("\(minutes)′") { service.startCountdown(minutes: minutes) }
-                            .buttonStyle(ToolChipStyle())
+                            .buttonStyle(PageButtonStyle())
                             .accessibilityLabel(String(
                                 format: String(localized: "timer.preset.a11y", defaultValue: "Start a %lld-minute timer"), minutes))
                     }
@@ -285,7 +285,7 @@ struct StopwatchTile: View {
                 } label: {
                     Label(String(localized: "stopwatch.start", defaultValue: "Start"), systemImage: "play.fill")
                 }
-                .buttonStyle(ToolChipStyle())
+                .buttonStyle(PageButtonStyle())
             }
         }
     }
