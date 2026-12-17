@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "brightness.close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to quick toggles"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı ayarlara dön"
+          }
+        }
+      }
+    },
     "brightness.builtInNotMain": {
       "localizations": {
         "en": {

@@ -2,34 +2,79 @@
 //  DisplayBrightnessTile.swift
 //  boringNotch
 //
-//  Araçlar: one compact cell per display (sun, name, slider, percent), all
-//  displays side by side on a single 22 pt line. The page is already at the
-//  panel's height limit, so stacking a row per monitor would clip the bottom.
+//  Araçlar: display brightness lives on the quick-toggles line, not in a
+//  row of its own. Araçlar already fills the panel's height at the tallest
+//  notch (148 pt), so a chip at the end of the toggles shows the main
+//  display's level, and a tap swaps the toggles for one slider per display
+//  on the same 28 pt line, the way Bluetooth reveals its devices. With the
+//  toggles off the sliders take the line directly.
 //
 
 import SwiftUI
 
-struct DisplayBrightnessTile: View {
+/// The collapsed state: sun and the first adjustable display's percent.
+struct DisplayBrightnessChip: View {
     @ObservedObject private var model = DisplayBrightnessModel.shared
+    let open: () -> Void
+
+    private var level: String? {
+        model.rows.first { if case .unsupported = $0.control { false } else { true } }
+            .map { $0.fraction.formatted(.percent.precision(.fractionLength(0))) }
+    }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(model.rows.enumerated()), id: \.element.id) { index, row in
-                if index > 0 { PanelColumnDivider().padding(.horizontal, PageTokens.s).frame(height: 22) }
-                DisplayBrightnessRow(row: row) { model.set($0, for: row.id) }
+        Button(action: open) {
+            HStack(spacing: 4) {
+                Image(systemName: "sun.max.fill")
+                if let level { Text(verbatim: level).monospacedDigit() }
             }
+            .font(PageTokens.button)
+            .foregroundStyle(PageTokens.textPrimary)
+            .padding(.horizontal, 12)
+            .frame(height: QuickTogglesRow.height)
+            .background(Capsule().fill(PageTokens.buttonFill))
+            .contentShape(Capsule())
         }
-        .padding(.horizontal, PageTokens.m)
-        .padding(.vertical, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous)
-                .fill(.white.opacity(0.035))
-                .overlay(
-                    RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous)
-                        .strokeBorder(.white.opacity(0.06), lineWidth: 0.5)
-                )
-        )
+        .buttonStyle(IslandPressStyle())
+        .onAppear { model.refresh() }
+        .help(String(localized: "brightness.title", defaultValue: "Display brightness"))
+        .accessibilityLabel(String(localized: "brightness.title", defaultValue: "Display brightness"))
+        .accessibilityValue(level ?? "")
+    }
+}
+
+/// One slider per display, side by side on one line. `close` (when the
+/// toggles share the line) puts the toggles back.
+struct DisplayBrightnessStrip: View {
+    @ObservedObject private var model = DisplayBrightnessModel.shared
+    var close: (() -> Void)? = nil
+
+    var body: some View {
+        HStack(spacing: PageTokens.tileGap) {
+            if let close {
+                Button(action: close) {
+                    Image(systemName: "xmark")
+                        .font(PageTokens.button)
+                        .foregroundStyle(PageTokens.textPrimary)
+                        .frame(width: QuickTogglesRow.height, height: QuickTogglesRow.height)
+                        .background(Circle().fill(PageTokens.buttonFill))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(IslandPressStyle())
+                .help(String(localized: "brightness.close", defaultValue: "Back to quick toggles"))
+                .accessibilityLabel(String(localized: "brightness.close", defaultValue: "Back to quick toggles"))
+            }
+            HStack(spacing: 0) {
+                ForEach(Array(model.rows.enumerated()), id: \.element.id) { index, row in
+                    if index > 0 { PanelColumnDivider().padding(.horizontal, PageTokens.s) }
+                    DisplayBrightnessRow(row: row) { model.set($0, for: row.id) }
+                }
+            }
+            .padding(.horizontal, PageTokens.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: QuickTogglesRow.height)
+            .pageTile(radius: QuickTogglesRow.height / 2)
+        }
         .onAppear { model.refresh() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "brightness.title", defaultValue: "Display brightness"))
@@ -47,12 +92,12 @@ private struct DisplayBrightnessRow: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "sun.max.fill")
-                .font(.system(size: 12, weight: .semibold))
+                .font(PageTokens.body.weight(.semibold))
                 .foregroundStyle(PageTokens.textSecondary)
                 .frame(width: 16)
                 .accessibilityHidden(true)
             Text(row.name)
-                .font(.system(size: 12, weight: .semibold))
+                .font(PageTokens.body.weight(.semibold))
                 .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -62,7 +107,6 @@ private struct DisplayBrightnessRow: View {
             control
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 22)
         .onAppear { value = row.fraction }
         .onChange(of: row.fraction) { _, new in if !dragging { value = new } }
     }
@@ -85,7 +129,7 @@ private struct DisplayBrightnessRow: View {
                     onChange(value)
                 }
             Text(percent)
-                .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                .font(PageTokens.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(PageTokens.textSecondary)
                 .frame(width: 34, alignment: .trailing)
         case .loading:
@@ -98,7 +142,7 @@ private struct DisplayBrightnessRow: View {
             Text(CGDisplayIsBuiltin(row.id) != 0
                  ? String(localized: "brightness.builtInNotMain", defaultValue: "Only when this is the main display")
                  : String(localized: "brightness.unsupported", defaultValue: "No brightness control (DDC)"))
-                .font(.system(size: 11))
+                .font(PageTokens.caption)
                 .foregroundStyle(PageTokens.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -106,5 +150,5 @@ private struct DisplayBrightnessRow: View {
         }
     }
 
-    private var percent: String { "\(Int((value * 100).rounded()))%" }
+    private var percent: String { value.formatted(.percent.precision(.fractionLength(0))) }
 }
