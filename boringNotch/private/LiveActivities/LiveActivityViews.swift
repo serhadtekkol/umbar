@@ -42,7 +42,7 @@ enum LiveActivityText {
             return String(localized: "liveActivity.timeMachine.title", defaultValue: "Time Machine")
         case .charging:
             return String(localized: "liveActivity.charging.title", defaultValue: "Charging")
-        case .bluetooth:
+        case .bluetooth, .agent:
             return a.title
         }
     }
@@ -79,6 +79,8 @@ enum LiveActivityText {
                 return String(localized: "liveActivity.bluetooth.connected", defaultValue: "Connected")
             }
             return BTBatteryText.levels(battery, includeCase: false)
+        case (.agent, _):
+            return a.note ?? ""
         }
     }
 
@@ -90,6 +92,8 @@ enum LiveActivityText {
         case (.timeMachine, _): return "clock.arrow.circlepath"
         case (.charging, _): return "bolt.fill"
         case (.bluetooth, _): return BTBatteryText.symbol(a.title, battery: a.battery)
+        case (.agent, .running): return "terminal"
+        case (.agent, .finished): return "checkmark.circle"
         }
     }
 
@@ -229,7 +233,7 @@ private struct LiveActivityLine: View {
     private var glyphColor: Color {
         switch activity.phase {
         case .running: return LiveTokens.live
-        case .finished: return activity.kind == .timeMachine || activity.kind == .download
+        case .finished: return activity.kind == .timeMachine || activity.kind == .download || activity.kind == .agent
             ? LiveTokens.success : LiveTokens.textPrimary
         }
     }

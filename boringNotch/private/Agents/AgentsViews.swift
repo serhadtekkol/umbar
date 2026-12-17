@@ -301,11 +301,10 @@ struct AgentsPageContent: View {
 // MARK: - Closed ear
 
 /// The outermost trailing ear of the closed island: a question dot or a
-/// spinner with its count, and for 5 s a "started"/"finished" line. It sits
-/// beyond the Caffeinate and privacy ears, and the island already includes
-/// the music ears, so it never covers them. Music has priority for width:
-/// while its ears are out the 150 pt flash line is skipped (it would run
-/// into the status items), the dot or spinner stays.
+/// spinner with its count. It sits beyond the Caffeinate and privacy ears,
+/// and the island already includes the music ears, so it never covers them.
+/// The started/finished flash is a live-activity strip under the island
+/// (AgentsMonitor pushes it to LiveActivityCenter).
 struct AgentsClosedBadge: View {
     @ObservedObject private var monitor = AgentsMonitor.shared
     @ObservedObject private var privacy = PrivacyIndicatorMonitor.shared
@@ -313,19 +312,18 @@ struct AgentsClosedBadge: View {
     @Default(.agentsTabEnabled) private var enabled
     let isClosed: Bool
     let height: CGFloat
-    let musicEarsOut: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let content = AgentEarContent(snapshot: monitor.snapshot, flash: musicEarsOut ? nil : monitor.flash)
+        let content = AgentEarContent(snapshot: monitor.snapshot)
         let shown = isClosed && height > 0 && enabled && content != nil
         let inner = (caffeinate.isActive ? CaffeinateClosedBadge.width(height: height) : 0)
             + (privacy.usage.isActive ? PrivacyClosedEar.width : 0)
         ZStack {
             if shown, let content {
                 AgentsClosedEar(content: content, height: height, innerWidth: inner)
-                    .transition(.ear(inward: -(inner + AgentsClosedEar.width(content, height: height)), reduce: reduceMotion))
+                    .transition(.ear(inward: -(inner + AgentsClosedEar.width(height: height)), reduce: reduceMotion))
             }
         }
         .animation(UmbarMotion.ear(reduce: reduceMotion), value: shown)
@@ -336,15 +334,12 @@ struct AgentsClosedBadge: View {
 
 /// What the ear says. Nil when there is nothing worth a glance.
 enum AgentEarContent: Equatable {
-    case flash(project: String, text: String, state: AgentState)
     case question(Int)
     case working(Int)
 
-    init?(snapshot: AgentsSnapshot?, flash: AgentsMonitor.ShownFlash?) {
+    init?(snapshot: AgentsSnapshot?) {
         guard let snapshot else { return nil }
-        if let flash {
-            self = .flash(project: flash.item.project, text: flash.text, state: flash.item.state)
-        } else if snapshot.count(.question) > 0 {
+        if snapshot.count(.question) > 0 {
             self = .question(snapshot.count(.question))
         } else if snapshot.count(.working) > 0 {
             self = .working(snapshot.count(.working))
@@ -360,28 +355,13 @@ struct AgentsClosedEar: View {
     /// Width of the trailing ears already out; this one's black runs under them.
     let innerWidth: CGFloat
 
-    static func width(_ content: AgentEarContent, height: CGFloat) -> CGFloat {
-        switch content {
-        case .flash: 150
-        case .question, .working: max(34, height + 8)
-        }
-    }
+    static func width(height: CGFloat) -> CGFloat { max(34, height + 8) }
 
     var body: some View {
-        let width = Self.width(content, height: height)
+        let width = Self.width(height: height)
         let total = innerWidth + width
         HStack(spacing: 4) {
             switch content {
-            case .flash(let project, let text, let state):
-                AgentStateIcon(state: state, size: 8)
-                Text(verbatim: project)
-                    .foregroundStyle(PageTokens.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Text(verbatim: text)
-                    .foregroundStyle(AgentTokens.color(state))
-                    .lineLimit(1)
-                    .fixedSize()
             case .question(let n):
                 AgentStateIcon(state: .question, size: 8)
                 Text(verbatim: "\(n)").foregroundStyle(AgentTokens.question)
@@ -403,7 +383,6 @@ struct AgentsClosedEar: View {
 
     private var accessibility: Text {
         switch content {
-        case .flash(let project, let text, _): Text(verbatim: "\(project) \(text)")
         case .question(let n): Text(verbatim: AgentsText.count(.question, n))
         case .working(let n): Text(verbatim: AgentsText.count(.working, n))
         }

@@ -17,6 +17,8 @@ enum LiveActivityKind: String, CaseIterable, Sendable {
     case charging
     /// F24: a Bluetooth device just connected (name and battery, ~3 s).
     case bluetooth
+    /// A UmayWorks agent tab started or finished (project and its word, 5 s).
+    case agent
 }
 
 /// One thing that is happening (or just happened) worth a glance.
@@ -50,6 +52,8 @@ struct LiveActivity: Identifiable, Equatable, Sendable {
     var expiresAt: Date?
     /// Bluetooth only: the levels the device reported on connect.
     var battery: QuickBattery? = nil
+    /// Agent only: the word UmayWorks sent ("bitti", "başladı").
+    var note: String? = nil
 }
 
 enum LiveActivityRanking {
@@ -71,6 +75,8 @@ enum LiveActivityRanking {
         // A connect glance lasts 3 s and answers "did it connect, how full
         // is it" right as the user puts AirPods in; a download can wait.
         case (.bluetooth, _): return -1
+        // Five seconds, and only on a change the user is waiting for.
+        case (.agent, _): return -1
         case (.download, .running): return 0
         case (.airDrop, _): return 1
         case (.download, .finished): return 2

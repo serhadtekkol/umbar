@@ -54,6 +54,20 @@ struct AgentsBridgeTests {
         #expect(present.flashItem?.index == 2)
     }
 
+    @Test func flashBecomesAFiveSecondStripItemOnly() throws {
+        let snapshot = try #require(AgentsBridge.parse(json()))
+        let done = LiveActivity.agentFlash(item: snapshot.items[0], text: "bitti", now: t0)
+        #expect(done.kind == .agent && done.phase == .finished)
+        #expect(done.title == "p0")
+        #expect(done.note == "bitti")
+        #expect(done.stripUntil == t0.addingTimeInterval(AgentsBridge.flashDuration))
+        #expect(done.expiresAt == done.stripUntil)
+        #expect(LiveActivityRanking.stripItems([done], now: t0.addingTimeInterval(4.9)) == [done])
+        #expect(LiveActivityRanking.panelItems([done], now: t0.addingTimeInterval(5)).isEmpty)
+        // A working tab "started": the live phase.
+        #expect(LiveActivity.agentFlash(item: snapshot.items[1], text: "başladı", now: t0).phase == .running)
+    }
+
     @Test func fractionalSecondsAreAccepted() {
         #expect(AgentsBridge.parse(json(updatedAt: "2026-12-17T10:00:00.123Z"))?.updatedAt.timeIntervalSince(t0) ?? 0 > 0.1)
     }

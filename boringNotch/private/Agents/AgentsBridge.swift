@@ -170,3 +170,17 @@ struct AgentsChangeTracker: Equatable, Sendable {
         return change
     }
 }
+
+extension LiveActivity {
+    /// The "<project> bitti/başladı" glance: a live-activity strip item under
+    /// the closed island for `AgentsBridge.flashDuration`, and in the Şimdi
+    /// row only as long (`expiresAt` equals `stripUntil`); the Ajanlar tab
+    /// lists the tab after that.
+    /// The id is per tab, so a quick second flash replaces the first.
+    static func agentFlash(item: AgentItem, text: String, now: Date) -> LiveActivity {
+        let until = now.addingTimeInterval(AgentsBridge.flashDuration)
+        return LiveActivity(
+            id: "agent:\(item.id.uuidString)", kind: .agent, phase: item.state == .working ? .running : .finished,
+            title: item.project, startedAt: now, stripUntil: until, expiresAt: until, note: text)
+    }
+}
