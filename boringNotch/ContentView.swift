@@ -94,9 +94,7 @@ struct ContentView: View {
     private var reduceMotion: Bool { systemReduceMotion }
     #endif
 
-    /// Whether the closed island shows the live strip; a key for the ear
-    /// spring so the island grows with the strip instead of snapping.
-    @State private var liveStripShown = false
+    @State private var closedItems: [ClosedStripItem] = []
 
     // Shared interactive spring for the swipe gestures (gestureProgress).
     private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
@@ -265,29 +263,7 @@ struct ContentView: View {
                         .bottom,
                         vm.effectiveClosedNotchHeight == 0 ? 10 : 0
                     )
-                    // Behind the island, so a badge slides out from under the
-                    // notch edge instead of fading in on top of it.
-                    .background(alignment: .topTrailing) {
-                        // An explicit trailing stack, like the leading one below.
-                        ZStack(alignment: .topTrailing) {
-                            // Drawn first: the outermost ear, its black runs under the ones it sits beyond.
-                            AgentsClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
-                            PrivacyClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
-                            CaffeinateClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
-                        }
-                    }
-                    .background(alignment: .topLeading) {
-                        // An explicit leading stack: the builder's implicit one
-                        // centres its children, which moves a narrower ear in
-                        // under the island when a wider one is out.
-                        ZStack(alignment: .topLeading) {
-                            // Drawn first: its black runs under the time ear it sits beyond.
-                            NetMonitorClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
-                            // One time slot: LeadingTimeEarPolicy lets only one of these two draw.
-                            FocusTimerClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
-                            TimerClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
-                        }
-                    }
+                    .modifier(ClosedStripSources(items: $closedItems, reduceMotion: reduceMotion))
                     // Over the island and its ears for a few seconds when
                     // headphones connect; draws nothing otherwise.
                     .overlay(alignment: .top) {
@@ -319,12 +295,8 @@ struct ContentView: View {
                     .animation(vm.notchState == .open ? UmbarMotion.open(reduce: reduceMotion) : UmbarMotion.close(reduce: reduceMotion), value: vm.notchState)
                     .animation(.smooth, value: gestureProgress)
                     .animation(UmbarMotion.ear(reduce: reduceMotion), value: computedChinWidth)
-                    .animation(UmbarMotion.ear(reduce: reduceMotion), value: liveStripShown)
                     .animation(UmbarMotion.ear(reduce: reduceMotion), value: coordinator.sneakPeek.show)
                     .animation(UmbarMotion.ear(reduce: reduceMotion), value: coordinator.expandingView.show)
-                    .onReceive(LiveActivityCenter.shared.$stripItems.map { !$0.isEmpty }.removeDuplicates()) { shown in
-                        liveStripShown = shown
-                    }
                     .onReceive(musicManager.$isPlaying.removeDuplicates()) { playing in
                         musicPlaybackChanged(playing)
                     }
@@ -410,6 +382,11 @@ struct ContentView: View {
                         //                    }
                         //                    .keyboardShortcut("E", modifiers: .command)
                     }
+                if vm.notchState == .open {
+                    TabSelectionView()
+                        .padding(.top, PanelLayout.switcherGap)
+                        .transition(.islandContent(delay: UmbarMotion.pageDelay, reduce: reduceMotion))
+                }
                 if vm.chinHeight > 0 {
                     Rectangle()
                         .fill(Color.black.opacity(0.01))
@@ -423,7 +400,13 @@ struct ContentView: View {
         // banner; it does not open the panel or take the keyboard. Behind
         // the island, so the island's ears and hover stay on top.
         .background(alignment: .top) { EyeBreakBannerSlot(neckWidth: computedChinWidth) }
-        .background(alignment: .top) { CritterLayer(islandWidth: computedChinWidth, pointerNear: isHovering || pointerApproach > 0) }
+        .background(alignment: .top) {
+            // Persistent chips move the crossing down. Brief notifications
+            // still pause it until the island is quiet.
+            CritterLayer(islandWidth: computedChinWidth, pointerNear: isHovering || pointerApproach > 0,
+                         liveStripShown: closedItems.contains { $0.chipWidth == nil })
+                .offset(y: max(0, closedHoverFrame.height - vm.effectiveClosedNotchHeight))
+        }
         .conditionalModifier(backdropStyle == .solid) { view in
             view.compositingGroup()
         }
@@ -468,7 +451,8 @@ struct ContentView: View {
     @ViewBuilder
     func NotchLayout() -> some View {
         VStack(alignment: .leading, spacing: PanelLayout.headerSpacing) {
-            VStack(alignment: .leading) {
+            // A wider activity below must never displace the camera row.
+            VStack(alignment: vm.notchState == .closed ? .center : .leading, spacing: 0) {
                 if coordinator.helloAnimationRunning {
                     Spacer()
                     HelloAnimation(onFinish: {
@@ -490,8 +474,7 @@ struct ContentView: View {
                                     .foregroundStyle(.white)
                             }
 
-                            Rectangle()
-                                .fill(.black)
+                            Color.clear
                                 .frame(width: vm.closedNotchSize.width + 10)
 
                             HStack {
@@ -523,17 +506,9 @@ struct ContentView: View {
                                .frame(height: PanelLayout.headerHeight(notchHeight: vm.effectiveClosedNotchHeight))
                                .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
                                .transition(.islandContent(delay: UmbarMotion.headerDelay, reduce: reduceMotion))
-                       } else if useNotchAreaForContent {
-                           // On displays without a physical camera notch, don't leave a large empty
-                           // 165pt box when idle; render a sleek, compact pill with a subtle indicator.
-                           HStack(spacing: 6) {
-                               Capsule()
-                                   .fill(.white.opacity(0.38))
-                                   .frame(width: 28, height: 4)
-                           }
-                           .frame(width: 84, height: vm.effectiveClosedNotchHeight)
                        } else {
-                           Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
+                           // Keep the idle row and the layers below it the same width.
+                           Color.clear.frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
                        }
 
                       if coordinator.sneakPeek.show {
@@ -574,8 +549,10 @@ struct ContentView: View {
                       }
 
                       // F19: live activities grow the closed island downward.
-                      if vm.notchState == .closed && !coordinator.sneakPeek.show && !vm.hideOnClosed {
-                          LiveActivityClosedStrip(notchWidth: vm.closedNotchSize.width, notchHeight: vm.effectiveClosedNotchHeight)
+                      if vm.notchState == .closed && !coordinator.sneakPeek.show && !vm.hideOnClosed
+                          && !eyeBreak.isPromptingInPanel && !closedItems.isEmpty {
+                          LiveActivityClosedStrip(items: closedItems, notchWidth: vm.closedNotchSize.width)
+                              .transition(.opacity)
                       }
                   }
               }
@@ -629,8 +606,7 @@ struct ContentView: View {
                         width: max(0, vm.effectiveClosedNotchHeight - 12),
                         height: max(0, vm.effectiveClosedNotchHeight - 12)
                     )
-                Rectangle()
-                    .fill(.black)
+                Color.clear
                     .frame(width: vm.closedNotchSize.width - 20)
                 MinimalFaceFeatures()
             }
@@ -701,8 +677,7 @@ struct ContentView: View {
 
                 Color.clear.frame(width: ClosedMusicLayout.earGap * musicWidth)
 
-                Rectangle()
-                    .fill(.black)
+                Color.clear
                     .overlay(
                         HStack(alignment: .top) {
                             if coordinator.expandingView.show
@@ -742,7 +717,7 @@ struct ContentView: View {
                         }
                     )
                     .frame(
-                        // Folded, the black is as wide as the empty closed
+                        // Folded, the gap is as wide as the empty closed
                         // island's, so taking the ears out of the layout after
                         // they fold does not move the shape.
                         width: inlineMusicPeekShowing
@@ -1138,5 +1113,5 @@ struct GeneralDropTargetDelegate: DropDelegate {
     vm.open()
     return ContentView()
         .environmentObject(vm)
-        .frame(width: vm.notchSize.width, height: vm.notchSize.height)
+        .frame(width: windowSize.width, height: windowSize.height)
 }

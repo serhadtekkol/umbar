@@ -7,57 +7,40 @@
 
 import SwiftUI
 
-/// One page tab. Unselected: icon only, the label in the tooltip and for
-/// VoiceOver. Selected: icon plus label on a `raisedStrong` capsule, so the
-/// page you are on is named in words, not only by a glyph (Can's review).
-/// The capsule is the tab's own background, so it resizes with the label.
+/// All pages share a selection highlight. Keep the button's label and
+/// VoiceOver name independent so icon-only tabs retain their full name.
 struct TabButton: View {
     let tab: PanelTab
     let selected: Bool
-    /// False when the bar has no room for the selected tab's name (wide
-    /// notch); the name stays in the tooltip and for VoiceOver.
-    var showsLabel = true
-    /// Tighter insets for a narrow bar; the tab stays 28 pt tall.
-    var compact = false
+    let selection: Namespace.ID
     let onClick: () -> Void
-
-    /// Every tab is this tall, selected or not, so the capsule never changes
-    /// height and stays centred on the bar.
-    static let height: CGFloat = 24
-    private static let iconOnlyPadding: CGFloat = 5
-    private static let labelledPadding: CGFloat = 9
+    static let height: CGFloat = 32
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: onClick) {
-            HStack(spacing: 4) {
+            HStack(spacing: 8) {
                 icon
-                    .frame(width: 12, height: 12)
-                if selected && showsLabel {
+                    .frame(width: 16, height: 16)
+                if selected {
                     Text(tab.label)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
                         .fixedSize()
                         .transition(labelTransition)
                 }
             }
-            .padding(.horizontal, selected && showsLabel ? (compact ? 7 : Self.labelledPadding) : (compact ? 4 : Self.iconOnlyPadding))
-            // A fixed height (not minHeight): the capsule wraps exactly the
-            // glyph + label + padding of whichever tab it sits on.
-            .frame(height: Self.height)
-            .frame(minWidth: compact ? 22 : Self.height)
-            // The capsule is the tab's own background, not a shared one that
-            // travels: it widens with the label on the same layout spring, so
-            // label and capsule never come apart mid-switch.
-            .background {
-                Capsule()
-                    .fill(PageTokens.raisedStrong)
-                    .opacity(selected ? 1 : 0)
-            }
-            // Label and capsule are clipped together to the widening tab, so
-            // the label never draws past its own capsule.
+            .padding(.horizontal, selected ? 12 : 8)
+            .frame(minWidth: 36, minHeight: Self.height)
             .clipShape(Capsule())
+            .background {
+                if selected {
+                    Capsule()
+                        .fill(.white.opacity(0.16))
+                        .matchedGeometryEffect(id: "activePage", in: selection)
+                }
+            }
             .foregroundStyle(selected ? PageTokens.textPrimary : PageTokens.textSecondary)
             .contentShape(Capsule())
         }
@@ -81,7 +64,7 @@ struct TabButton: View {
         switch tab.icon {
         case .system(let name):
             Image(systemName: name)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 15, weight: .regular))
         case .asset(let name):
             Image(name)
                 .renderingMode(.template)

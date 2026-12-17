@@ -53,12 +53,12 @@ struct ShelfView: View {
     }
 
     var panel: some View {
-        RoundedRectangle(cornerRadius: 16)
+        RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous)
             .stroke(
                 vm.dragDetectorTargeting
                     ? Color.accentColor.opacity(0.9)
                     : Color.white.opacity(0.1),
-                style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
+                style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [6])
             )
             .overlay {
                 content
@@ -82,17 +82,16 @@ struct ShelfView: View {
     var content: some View {
         Group {
             if tvm.isEmpty {
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     Image(systemName: "tray.and.arrow.down")
                         .symbolVariant(.fill)
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(.white, .gray)
-                        .imageScale(.large)
+                        .font(.system(size: 24))
                     
                     Text("Drop files here")
-                        .foregroundStyle(.gray)
-                        .font(.system(.title3, design: .rounded))
-                        .fontWeight(.medium)
+                        .foregroundStyle(PageTokens.textPrimary)
+                        .font(.system(size: 13, weight: .semibold))
                 }
             } else {
                 ScrollView(.horizontal) {

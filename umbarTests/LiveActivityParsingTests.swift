@@ -424,6 +424,42 @@ struct LiveActivityRankingTests {
         #expect(LiveActivityRanking.panelItems(items, now: epoch).map(\.id) == ["d", "a", "f", "t", "c"])
     }
 
+    @Test func arrivalsLeadButProgressDoesNotReorderTheStrip() {
+        var download = item("file", .download)
+        let previous: [ClosedStripItem] = [.awake, .activity(download)]
+        download.fraction = 0.5
+        let incoming: [ClosedStripItem] = [.activity(download), .agents(.working(1)), .awake]
+        let ordered = ClosedStripItem.ordered(incoming, replacing: previous)
+        #expect(ordered == [.agents(.working(1)), .awake, .activity(download)])
+        #expect(ClosedStripItem.ordered([.awake], replacing: ordered) == [.awake])
+        #expect(ClosedStripItem.rows([], width: 170).isEmpty)
+    }
+
+    @Test func anotherFlashFromTheSameTabIsANewArrival() {
+        let first = ClosedStripItem.activity(item("agent", .agent))
+        let next = ClosedStripItem.activity(item("agent", .agent, .finished, started: 2))
+        #expect(ClosedStripItem.ordered([next, .network], replacing: [.network, first]) == [next, .network])
+    }
+
+    @Test(arguments: [190, 200, 254])
+    func indicatorsShareARowBelowTheCamera(notchWidth: Int) {
+        let usage = PrivacyUsage(camera: true, microphone: true, microphoneApps: [])
+        let chips: [ClosedStripItem] = [.agents(.working(3)), .privacy(usage), .awake]
+        let width = CGFloat(notchWidth - 20)
+        #expect(ClosedStripItem.rows(chips, width: width) == [chips])
+        let flash = ClosedStripItem.activity(item("agent", .agent))
+        let twoRows = ClosedStripItem.rows([flash] + chips, width: width)
+        #expect(twoRows == [[flash], chips])
+    }
+
+    @Test func reserveOverflowCountOnSecondRow() {
+        let flash = ClosedStripItem.activity(item("agent", .agent))
+        let all: [ClosedStripItem] = [flash, .network, .awake, .agents(.working(2))]
+        let rows = ClosedStripItem.rows(all, width: 180)
+        #expect(rows == [[flash], [.network]])
+        #expect(all.count - rows.flatMap { $0 }.count == 2)
+    }
+
     @Test func newestFirstWithinPriorityThenId() {
         let items = [item("x", .download, started: 1), item("y", .download, started: 5),
                      item("b", .download, started: 5)]

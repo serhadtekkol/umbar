@@ -37,17 +37,26 @@ struct ToolsPage: View {
             if togglesOn || btBatteryOn {
                 // F24 batteries sit with the Bluetooth tile they belong to,
                 // tighter than the gap to the tool tiles below.
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: PageTokens.s) {
                     if togglesOn { QuickTogglesRow() }
                     if btBatteryOn { btBatteryStrip }
                 }
             }
-            HStack(alignment: .top, spacing: PageTokens.s) {
-                if caffeinateOn { CaffeinateTile() }
-                if focusOn || timerOn { timeTile }
-                if eyeBreakOn { EyeBreakTile() }
+            if caffeinateOn || focusOn || timerOn || eyeBreakOn {
+                HStack(alignment: .top, spacing: 0) {
+                    if caffeinateOn { CaffeinateTile() }
+                    if focusOn || timerOn {
+                        if caffeinateOn { PanelColumnDivider() }
+                        timeTile
+                    }
+                    if eyeBreakOn {
+                        if caffeinateOn || focusOn || timerOn { PanelColumnDivider() }
+                        EyeBreakTile()
+                    }
+                }
+                .frame(maxHeight: .infinity)
+                .background(PageTokens.raised, in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
             }
-            .frame(maxHeight: .infinity)
         }
     }
 }
@@ -105,15 +114,15 @@ struct ToolTile<Controls: View, Accessory: View, Status: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(active ? PageTokens.live : PageTokens.textSecondary)
                     .frame(width: 16)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(PageTokens.textPrimary)
                     .lineLimit(1)
                 if Accessory.self != EmptyView.self {
@@ -121,6 +130,7 @@ struct ToolTile<Controls: View, Accessory: View, Status: View>: View {
                     accessory()
                 }
             }
+            .frame(height: 24)
             if Status.self == EmptyView.self {
                 Text(status)
                     .font(.system(size: 12).monospacedDigit())
@@ -133,10 +143,10 @@ struct ToolTile<Controls: View, Accessory: View, Status: View>: View {
             Spacer(minLength: 0)
             controls()
         }
-        .padding(10)
+        .padding(.horizontal, PageTokens.l)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(PageTokens.raised, in: RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }
@@ -151,15 +161,15 @@ extension ToolTile where Accessory == EmptyView, Status == EmptyView {
     }
 }
 
-/// §3 secondary capsule: `raisedStrong` fill, primary text, 24 pt tall.
+/// §3 secondary capsule: `raisedStrong` fill, primary text, 28 pt tall.
 struct ToolChipStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(PageTokens.textPrimary)
             .lineLimit(1)
-            .padding(.horizontal, 9)
-            .frame(minWidth: 28, minHeight: 24)
+            .padding(.horizontal, 8)
+            .frame(minWidth: 28, minHeight: 28)
             .background(Capsule().fill(PageTokens.raisedStrong))
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)

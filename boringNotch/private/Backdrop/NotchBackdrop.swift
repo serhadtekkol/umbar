@@ -162,6 +162,12 @@ struct NotchBackdropView: View {
                                 .clipShape(shape)
                         }
                 }
+                // Native glass can be nearly transparent over a white window.
+                // Keep the same continuous shape and the user's darkness control.
+                if #available(macOS 26.0, *), style == .liquidGlass || style == .tintedGlass {
+                    shape.fill(.black.opacity(0.24 + 0.48 * glassOpacity))
+                        .allowsHitTesting(false)
+                }
             } else {
                 shape.fill(.black)
             }

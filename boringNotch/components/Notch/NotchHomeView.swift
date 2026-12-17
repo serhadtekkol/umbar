@@ -15,10 +15,10 @@ import SwiftUI
 /// Spacing scale from docs/design/design-language.md §3.6
 /// (`xxs 2 · xs 4 · s 8 · m 12 · l 16`). Local until UmbarTokens lands.
 private enum MusicSpace {
-    static let xs: CGFloat = 3
-    static let s: CGFloat = 6
-    static let m: CGFloat = 8
-    static let l: CGFloat = 12
+    static let xs: CGFloat = 4
+    static let s: CGFloat = 8
+    static let m: CGFloat = 12
+    static let l: CGFloat = 16
 }
 
 struct MusicPlayerView: View {
@@ -34,7 +34,7 @@ struct MusicPlayerView: View {
             MusicControlsView().drawingGroup().compositingGroup()
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                    artSide = min(72, max(60, $0))
+                    artSide = min(104, max(80, $0))
                 }
         }
     }
@@ -138,6 +138,7 @@ struct MusicControlsView: View {
     @Default(.musicControlSlots) private var slotConfig
     @Default(.musicControlSlotLimit) private var slotLimit
     @State private var infoWidth: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: MusicSpace.m) {
@@ -157,17 +158,26 @@ struct MusicControlsView: View {
     }
 
     private func songInfo(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            MarqueeText(
-                $musicManager.songTitle, nsFont: .subheadline, textColor: .white,
-                frameWidth: width)
-            .umbarFont(.display, size: 12, weight: 600)
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits(in: .vertical) {
+                Text(verbatim: musicManager.songTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                if reduceMotion {
+                    Text(verbatim: musicManager.songTitle).lineLimit(2)
+                } else {
+                    MarqueeText($musicManager.songTitle, nsFont: .body, textColor: .white, frameWidth: width)
+                }
+            }
+            .umbarFont(.display, size: 14, weight: 600)
+            .foregroundStyle(PageTokens.textPrimary)
+            .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36, alignment: .bottomLeading)
+            .help(musicManager.songTitle)
             MarqueeText(
                 $musicManager.artistName,
                 nsFont: .caption1,
                 textColor: Defaults[.playerColorTinting]
                     ? Color(nsColor: musicManager.avgColor)
-                        .ensureMinimumBrightness(factor: 0.6) : .gray,
+                        .ensureMinimumBrightness(factor: 0.72) : PageTokens.textSecondary,
                 frameWidth: width
             )
             .umbarFont(.display, size: 11, weight: 400)
@@ -416,10 +426,8 @@ struct NotchHomeView: View {
     }
 
     /// Şimdi (design-language §5.2): music on the left, today on the right.
-    /// Everything else lives on its own page, so nothing here competes
-    /// with the music for the panel's 180 pt.
     private var mainContent: some View {
-        HStack(alignment: .top, spacing: PageTokens.l) {
+        HStack(alignment: .center, spacing: 2 * PageTokens.l) {
             MusicPlayerView(albumArtNamespace: albumArtNamespace)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let todayFixture { todayFixture } else { TodayColumn() }
@@ -427,7 +435,7 @@ struct NotchHomeView: View {
         // No transition of its own: Şimdi arrives with the panel or slides
         // in as a page (PanelPageView). A move(edge: .top) here fired on
         // both, so Şimdi alone dropped in from above.
-        .blur(radius: vm.notchState == .closed ? 30 : 0)
+        .frame(maxHeight: .infinity, alignment: .center)
     }
 }
 
@@ -466,9 +474,9 @@ struct MusicSliderView: View {
             }
             .foregroundColor(
                 Defaults[.playerColorTinting]
-                    ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.6) : .gray
+                    ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.72) : PageTokens.textSecondary
             )
-            .umbarFont(.numeric, size: 10, weight: 500)
+            .umbarFont(.numeric, size: 11, weight: 400)
         }
         .onChange(of: currentDate) {
            guard !dragging, timestampDate.timeIntervalSince(lastDragged) > -1 else { return }

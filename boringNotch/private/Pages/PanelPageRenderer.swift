@@ -205,13 +205,15 @@ enum PanelPageRenderer {
         .background(.black)
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: cornerRadiusInsets.opened.bottom,
                                           bottomTrailingRadius: cornerRadiusInsets.opened.bottom))
+        .padding(.bottom, PanelLayout.switcherSpace)
+        .overlay(alignment: .bottom) { TabSelectionView() }
         .padding(10)
         .background(Color(white: 0.85))
         .umbarTypefaceFromDefaults()
         .environmentObject(vm)
         .environment(\.colorScheme, .dark)
 
-        let size = NSSize(width: openNotchSize.width + 20, height: openNotchSize.height + 20)
+        let size = NSSize(width: openNotchSize.width + 20, height: openNotchSize.height + PanelLayout.switcherSpace + 20)
         let host = NSHostingView(rootView: root)
         host.frame = NSRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -509,33 +511,21 @@ enum PanelPageRenderer {
         )
     }
 
-    /// The closed agent ear in each state beside a stand-in island, on one sheet.
+    /// Agent states alone and sharing the strip with two other sources.
     private static func renderAgentEars(to url: URL) {
-        let cases: [AgentEarContent] = [.question(2), .working(3)]
-        let height: CGFloat = 32
-        let sheet = VStack(alignment: .leading, spacing: 12) {
+        let cases: [AgentIndicator] = [.question(2), .working(3)]
+        let notch = CGSize(width: 200, height: 32)
+        let both = PrivacyUsage(camera: true, microphone: true, microphoneApps: [])
+        let sheet = VStack(spacing: 12) {
             ForEach(Array(cases.enumerated()), id: \.offset) { _, content in
-                Rectangle().fill(.black)
-                    .frame(width: 200, height: height)
-                    .background(alignment: .topTrailing) {
-                        AgentsClosedEar(content: content, height: height, innerWidth: 0)
-                    }
-                    .frame(width: 380, alignment: .leading)
+                ClosedStripFixture(notch: notch, items: [.agents(content)])
             }
-            // With Caffeinate and the privacy dot out: the agent ear is outermost, drawn first.
-            let both = PrivacyUsage(camera: true, microphone: true, microphoneApps: [])
-            let inner = CaffeinateClosedBadge.width(height: height)
             ForEach(Array(cases.enumerated()), id: \.offset) { _, content in
-                Rectangle().fill(.black)
-                    .frame(width: 200, height: height)
-                    .background(alignment: .topTrailing) {
-                        ZStack(alignment: .topTrailing) {
-                            AgentsClosedEar(content: content, height: height, innerWidth: inner + PrivacyClosedEar.width)
-                            PrivacyClosedEar(usage: both, height: height, innerWidth: inner)
-                            CaffeinateClosedEar(height: height)
-                        }
-                    }
-                    .frame(width: 420, alignment: .leading)
+                ClosedStripFixture(notch: notch, items: [.agents(content), .privacy(both), .awake])
+            }
+            if let download = fixtureLive().first {
+                ClosedStripFixture(notch: notch, items: [.activity(download), .timer(.idle, alerting: true),
+                                                          .agents(.question(2)), .privacy(both), .awake])
             }
         }
         .padding(12)

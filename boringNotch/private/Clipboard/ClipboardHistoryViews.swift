@@ -3,9 +3,7 @@
 //  umbar
 //
 //  F21: the Raf page's two sides ("Dosyalar | Pano") and the clipboard
-//  history strip. Pano lives on Raf instead of its own tab because the tab
-//  bar has no room left beside a 254 pt notch, and both sides hold "things
-//  to put somewhere else".
+//  history strip.
 //
 
 import Defaults
@@ -40,7 +38,7 @@ struct ShelfPage: View {
     private var clipboardEnabled: Bool { clipboardEnabledOverride ?? clipboardOn }
 
     /// Height of the switch row; the content gets the rest of the page.
-    static let switchRowHeight: CGFloat = 22
+    static let switchRowHeight: CGFloat = 28
 
     private var section: ShelfPageSection {
         if !shelfOn { return .clipboard }
@@ -90,7 +88,7 @@ struct ShelfSectionSwitch: View {
                 Button { select(section) } label: {
                     Label(Self.title(section), systemImage: Self.icon(section))
                         .labelStyle(.titleAndIcon)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(isOn ? PageTokens.textPrimary : PageTokens.textSecondary)
                         .padding(.horizontal, 10)
                         .frame(height: ShelfPage.switchRowHeight - 4)
@@ -140,7 +138,7 @@ struct ClipboardClearAllButton: View {
             Text(confirming
                  ? String(localized: "clipboard.clearAll.confirm", defaultValue: "Clear all?")
                  : String(localized: "clipboard.clearAll", defaultValue: "Clear all"))
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(confirming ? Color.black : PageTokens.textSecondary)
                 .padding(.horizontal, 10)
                 .frame(height: ShelfPage.switchRowHeight)
@@ -182,13 +180,13 @@ struct ClipboardHistoryStrip: View {
     }
 
     private var empty: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             Image(systemName: "doc.on.clipboard")
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(PageTokens.textSecondary)
                 .imageScale(.large)
             Text(String(localized: "clipboard.empty.title", defaultValue: "What you copy shows up here"))
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(PageTokens.textPrimary)
             Text(String(localized: "clipboard.empty.detail", defaultValue: "Items apps mark as private and copies from known password managers are not saved."))
                 .font(.system(size: 11))
@@ -206,13 +204,13 @@ struct ClipboardHistoryOffCard: View {
     let turnOn: () -> Void
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             Image(systemName: "doc.on.clipboard")
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(PageTokens.textSecondary)
                 .imageScale(.large)
             Text(String(localized: "clipboard.off.title", defaultValue: "Clipboard history is off"))
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(PageTokens.textPrimary)
             Text(String(localized: "clipboard.off.detail",
                         defaultValue: "Turn it on to keep what you copy here and copy it again with a click. It stays on this Mac."))
@@ -222,7 +220,7 @@ struct ClipboardHistoryOffCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: turnOn) {
                 Text(String(localized: "clipboard.off.turnOn", defaultValue: "Turn On"))
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(PageTokens.textPrimary)
                     .padding(.horizontal, 12)
                     .frame(height: 22)
@@ -248,7 +246,7 @@ struct ClipboardItemCard: View {
     let delete: () -> Void
     @State private var hovering = false
 
-    static let width: CGFloat = 132
+    static let width: CGFloat = 168
 
     var body: some View {
         Button(action: copy) {
@@ -256,11 +254,11 @@ struct ClipboardItemCard: View {
                 preview
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 Text(footer)
-                    .font(.system(size: 10))
+                    .font(.system(size: 11))
                     .foregroundStyle(PageTokens.textSecondary)
                     .lineLimit(1)
             }
-            .padding(PageTokens.s)
+            .padding(PageTokens.m)
             .frame(width: Self.width)
             .frame(maxHeight: .infinity)
             .background(hovering ? PageTokens.raisedStrong : PageTokens.raised,
@@ -298,7 +296,7 @@ struct ClipboardItemCard: View {
         switch item.content {
         case .text(let text):
             Text(Self.collapsed(text))
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(6)
                 .multilineTextAlignment(.leading)
@@ -405,7 +403,7 @@ struct ClipboardPermissionCard: View {
             Spacer(minLength: 0)
             Button(action: openSettings) {
                 Text(String(localized: "clipboard.permission.open", defaultValue: "Open Settings"))
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(PageTokens.textPrimary)
                     .padding(.horizontal, 10)
                     .frame(height: 22)

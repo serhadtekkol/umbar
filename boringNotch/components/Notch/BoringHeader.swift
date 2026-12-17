@@ -12,23 +12,18 @@ struct BoringHeader: View {
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
-    @Default(.notchBackdropStyle) private var backdropStyle
     @Default(.useNotchAreaForContent) private var useNotchAreaForContent
+
     var body: some View {
         HStack(spacing: 0) {
-            HStack {
-                // Always visible (not only when the shelf has items): the
-                // pages are how the panel is organised. One page left, no bar.
-                if PanelTab.available.count > 1 {
-                    TabSelectionView()
-                }
+            let selected = PanelTab.isOn(coordinator.currentView) ? coordinator.currentView : .home
+            if let tab = PanelTab.all.first(where: { $0.view == selected }) {
+                Text(tab.label)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(PageTokens.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // No blur ramp: animating a blur radius over the header costs a
-            // full offscreen pass per frame. ContentView's islandContent
-            // transition brings the header in and out.
-            .opacity(vm.notchState == .closed ? 0 : 1)
-            .zIndex(2)
 
             if vm.notchState == .open,
                !useNotchAreaForContent && (NSScreen.screen(withUUID: coordinator.selectedScreenUUID)?.safeAreaInsets.top ?? 0) > 0
@@ -47,24 +42,6 @@ struct BoringHeader: View {
                         OpenNotchHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon)
                             .transition(.scale(scale: 0.8).combined(with: .opacity))
                     } else {
-                        if Defaults[.settingsIconInNotch] {
-                            Button(action: {
-                                DispatchQueue.main.async {
-                                    SettingsWindowController.shared.showWindow()
-                                }
-                                
-                            }) {
-                                Capsule()
-                                    .fill(backdropStyle == .solid ? Color.black : Color.white.opacity(0.08))
-                                    .frame(width: 24, height: 24)
-                                    .overlay {
-                                        Image(systemName: "gear")
-                                            .font(.system(size: 11.5, weight: .medium))
-                                            .foregroundColor(.white.opacity(0.85))
-                                    }
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                        }
                         if Defaults[.showBatteryIndicator] && batteryModel.hasBattery {
                             BoringBatteryView(
                                 batteryWidth: 30,

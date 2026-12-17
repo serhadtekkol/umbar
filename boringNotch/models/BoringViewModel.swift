@@ -132,7 +132,7 @@ class BoringViewModel: NSObject, ObservableObject {
         let screenFrame = getScreenFrame(screenUUID)
         if let frame = screenFrame {
             
-            let baseY = frame.maxY - notchSize.height
+            let baseY = frame.maxY - notchSize.height - (notchState == .open ? PanelLayout.switcherSpace : 0)
             let baseX = frame.midX - notchSize.width / 2
             
             return position.y >= baseY && position.x >= baseX && position.x <= baseX + notchSize.width

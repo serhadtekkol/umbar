@@ -80,7 +80,7 @@ struct TodayColumnContent: View {
     var privacy: PrivacyUsage = .idle
     let showCalendarPage: () -> Void
 
-    static let width: CGFloat = 236
+    static let width: CGFloat = 280
     private static let rowLimit = 3
 
     /// Calendar off and nothing live: no column, the music takes the width.
@@ -103,7 +103,7 @@ struct TodayColumnContent: View {
                         .font(.system(size: 12))
                         .foregroundStyle(PageTokens.textSecondary)
                 } else {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 4) {
                         ForEach(items.prefix(Self.rowLimit)) { TodayRow(event: $0) }
                     }
                 }
@@ -111,7 +111,7 @@ struct TodayColumnContent: View {
             if !live.isEmpty || privacy.isActive {
                 // One list of capsules: the privacy row takes the place of
                 // one live line, at the live lines' own spacing.
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
                     if !live.isEmpty {
                         LiveActivityList(items: live, limit: (agenda == .off ? 4 : 2) - (privacy.isActive ? 1 : 0))
                     }
@@ -121,13 +121,16 @@ struct TodayColumnContent: View {
             }
         }
         .frame(width: Self.width, alignment: .topLeading)
+        .overlay(alignment: .leading) {
+            PanelColumnDivider().offset(x: -PageTokens.l)
+        }
         .accessibilityElement(children: .contain)
     }
 
     private func header(more: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(String(localized: "now.today.title", defaultValue: "Today"))
-                .umbarFont(.display, size: 12, weight: 600)
+                .umbarFont(.display, size: 13, weight: 600)
                 .foregroundStyle(PageTokens.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)
@@ -183,7 +186,7 @@ private struct TodayRow: View {
                 .lineLimit(1)
                 .fixedSize()
         }
-        .frame(height: 20)
+        .frame(height: 24)
         .contentShape(Rectangle())
         .onTapGesture {
             if let url = event.calendarAppURL() { openURL(url) }

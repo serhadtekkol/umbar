@@ -18,7 +18,7 @@ struct TimerSettings: View {
                 Defaults.Toggle(key: .timerEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Timer and stopwatch")
-                        Text("A countdown and a stopwatch on the Tools page, in the same card as the focus timer. The time shows next to the notch while it runs.")
+                        Text("A countdown and a stopwatch on the Tools page, in the same card as the focus timer. The time shows below the notch while it runs.")
                             .font(.subheadline)
                             .foregroundStyle(permissionMutedText)
                             .fixedSize(horizontal: false, vertical: true)

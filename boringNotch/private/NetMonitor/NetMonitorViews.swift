@@ -3,7 +3,7 @@
 //  boringNotch
 //
 //  F17 UI: the Ağ page of the open panel and the optional closed-
-//  notch ear. Colours and type follow docs/design/design-language.md §3:
+//  notch indicator. Colours and type follow docs/design/design-language.md §3:
 //  the island is always black, amber (`island.live`) marks the live
 //  download line and arrow only, and always comes with a shape (the
 //  arrow, the line), never as colour alone.
@@ -81,7 +81,7 @@ struct NetworkPageStack<Network: View, System: View>: View {
     @ViewBuilder let system: System
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: PageTokens.m) {
             network
                 .frame(maxHeight: .infinity, alignment: .top)
             system
@@ -105,10 +105,10 @@ struct NetworkPageContent: View {
     let onReset: () -> Void
     @State private var confirmReset = false
 
-    static let totalsWidth: CGFloat = 158
+    static let totalsWidth: CGFloat = 200
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: PageTokens.l) {
             VStack(alignment: .leading, spacing: 4) {
                 header
                 speeds
@@ -117,6 +117,7 @@ struct NetworkPageContent: View {
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            PanelColumnDivider()
             totals
                 .frame(width: Self.totalsWidth)
         }
@@ -125,11 +126,11 @@ struct NetworkPageContent: View {
     private var header: some View {
         HStack(spacing: 5) {
             Image(systemName: NetStrings.glyph(snapshot.network?.kind))
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(NetTokens.textSecondary)
                 .accessibilityHidden(true)
             Text(NetStrings.networkName(snapshot.network))
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(NetTokens.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -150,16 +151,16 @@ struct NetworkPageContent: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Image(systemName: symbol)
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(tint)
                 Text(NetByteFormat.rate(value))
-                    .font(.system(size: 15, weight: .medium).monospacedDigit())
+                    .font(.system(size: 22, weight: .semibold).monospacedDigit())
                     .foregroundStyle(NetTokens.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             Text(label)
-                .font(.system(size: 9.5))
+                .font(.system(size: 11))
                 .foregroundStyle(NetTokens.textSecondary)
         }
         .accessibilityElement(children: .ignore)
@@ -168,9 +169,9 @@ struct NetworkPageContent: View {
     }
 
     private var totals: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(String(localized: "netmonitor.totals.title", defaultValue: "Totals on this network"))
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(NetTokens.textPrimary)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
@@ -196,7 +197,7 @@ struct NetworkPageContent: View {
                 .monospacedDigit()
                 .foregroundStyle(NetTokens.textPrimary)
         }
-        .font(.system(size: 10.5))
+        .font(.system(size: 12))
         .lineLimit(1)
         .help(detail)
         .accessibilityElement(children: .ignore)
@@ -238,10 +239,10 @@ private struct NetCapsuleButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 10, weight: .medium))
+            .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(primary ? Color.black : NetTokens.textPrimary)
             .padding(.horizontal, 8)
-            .frame(height: 20)
+            .frame(height: 28)
             .background(
                 Capsule().fill(primary ? NetTokens.textPrimary : Color(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255)))
             .opacity(configuration.isPressed ? 0.7 : 1)
@@ -298,74 +299,17 @@ struct NetSparkline: View {
     }
 }
 
-// MARK: - Closed-notch ear
+// MARK: - Closed indicator
 
-/// Download/upload in the closed notch, when the user turned it on. A
-/// black tab on the leading edge of the notch, mirroring
-/// `CaffeinateClosedBadge` on the trailing edge. One ear wide (§4: the
-/// island never grows sideways beyond W + 2H), so speeds are in the compact
-/// form ("1.2M").
-///
-/// The focus timer and the F25 timer share the slot right next to the
-/// notch; when one of them is out this ear sits beyond it, the way the
-/// camera/mic ear sits beyond Caffeinate's on the trailing edge.
-struct NetMonitorClosedBadge: View {
-    @Default(.netMonitorEnabled) private var enabled
-    @Default(.netMonitorShowInClosedNotch) private var showInClosed
-    @Default(.timerEnabled) private var timerEnabled
-    @ObservedObject private var focus = FocusTimerService.shared
-    @ObservedObject private var timer = TimerService.shared
-    let isClosed: Bool
-    let height: CGFloat
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// Width of the time ear already out between the notch and this one.
-    private var inner: CGFloat {
-        switch LeadingTimeEarPolicy.owner(focusActive: !focus.state.isIdle, timer: timer.state,
-                                          alerting: timer.isAlerting, timerEnabled: timerEnabled) {
-        case .none: return 0
-        case .focus: return FocusTimerClosedBadge.width
-        case .timer: return TimerClosedEar.width(alerting: timer.isAlerting)
-        }
-    }
-
-    var body: some View {
-        let shown = isClosed && enabled && showInClosed && height > 0
-        let inner = inner
-        ZStack {
-            if shown {
-                // Slides out from under the island's leading edge.
-                NetMonitorEar(height: height, innerWidth: inner)
-                    .transition(.ear(inward: inner + NetMonitorEar.width(height: height), reduce: reduceMotion))
-            }
-        }
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: shown)
-        .animation(UmbarMotion.ear(reduce: reduceMotion), value: inner)
-    }
-}
-
-private struct NetMonitorEar: View {
+struct NetMonitorClosedChip: View {
     @ObservedObject private var monitor = NetMonitor.shared
-    let height: CGFloat
-    /// The time ear's width; this one's black runs under it, so there is no seam.
-    let innerWidth: CGFloat
-
-    static func width(height: CGFloat) -> CGFloat { max(30, height + 6) }
-    private var width: CGFloat { Self.width(height: height) }
 
     var body: some View {
-        let total = innerWidth + width
-        VStack(alignment: .trailing, spacing: 0) {
+        HStack(spacing: 8) {
             line(symbol: "arrow.down", value: monitor.rxRate, tint: NetTokens.live)
             line(symbol: "arrow.up", value: monitor.txRate, tint: NetTokens.textSecondary)
         }
-        .font(.system(size: 9, weight: .semibold).monospacedDigit())
-        .frame(width: width, height: height)
-        .frame(width: total, alignment: .leading)
-        .background(.black, in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 8))
-        .offset(x: -total)
-        .allowsHitTesting(false)
+        .font(.system(size: 11, weight: .semibold).monospacedDigit())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "netmonitor.ear.a11y", defaultValue: "Network speed"))
         .accessibilityValue(String(
@@ -378,7 +322,7 @@ private struct NetMonitorEar: View {
     private func line(symbol: String, value: Double, tint: Color) -> some View {
         HStack(spacing: 1) {
             Image(systemName: symbol)
-                .font(.system(size: 7, weight: .heavy))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(tint)
             Text(NetByteFormat.compactRate(value))
                 .foregroundStyle(NetTokens.textPrimary)

@@ -164,7 +164,7 @@ struct IslandContentModifier: ViewModifier {
     }
 }
 
-/// Horizontal slide + opacity, for pages and for ears leaving the notch edge.
+/// Horizontal slide + opacity, for page changes.
 struct SlideFadeModifier: ViewModifier {
     let x: CGFloat
     let opacity: Double
@@ -221,16 +221,6 @@ extension AnyTransition {
         return .asymmetric(
             insertion: .modifier(active: SlideFadeModifier(x: d, opacity: 0), identity: SlideFadeModifier(x: 0, opacity: 1)),
             removal: .modifier(active: SlideFadeModifier(x: -d, opacity: 0), identity: SlideFadeModifier(x: 0, opacity: 1))
-        )
-    }
-
-    /// A closed-island ear sliding out from under the notch edge. `inward`
-    /// is the x offset back under the island (negative for a trailing ear).
-    static func ear(inward: CGFloat, reduce: Bool) -> AnyTransition {
-        if reduce { return .opacity }
-        return .modifier(
-            active: SlideFadeModifier(x: inward, opacity: 0),
-            identity: SlideFadeModifier(x: 0, opacity: 1)
         )
     }
 }

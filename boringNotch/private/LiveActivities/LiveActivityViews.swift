@@ -3,9 +3,7 @@
 //  boringNotch
 //
 //  F19 live activities in the notch:
-//  - `LiveActivityClosedStrip`: the closed island grows *downward* by one
-//    strip and never sideways past the closed-activity width
-//    (design-language §1 rule 2, §4).
+//  - `LiveActivityClosedStrip`: up to two rows inside the closed island.
 //  - `LiveActivityList`: the lines under Today on the open panel's Şimdi page.
 //
 //  Self-contained on purpose (no shared island components yet): colours are
@@ -109,41 +107,119 @@ enum LiveActivityText {
 
 // MARK: - Closed island strip
 
-/// The strip under the closed notch. Draws nothing when no activity is
-/// live, so the island keeps its normal height.
-struct LiveActivityClosedStrip: View {
-    /// Notch width W and height H (vm.closedNotchSize.width / effectiveClosedNotchHeight).
-    let notchWidth: CGFloat
-    let notchHeight: CGFloat
-
+/// Keep observing across panel and HUD changes. Only mounted network
+/// chips subscribe to the rate sampler.
+struct ClosedStripSources: ViewModifier {
+    @Binding var items: [ClosedStripItem]
+    let reduceMotion: Bool
     @ObservedObject private var center = LiveActivityCenter.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var agents = AgentsMonitor.shared
+    @ObservedObject private var privacy = PrivacyIndicatorMonitor.shared
+    @ObservedObject private var awake = CaffeinateService.shared
+    @ObservedObject private var timer = TimerService.shared
+    @ObservedObject private var focus = FocusTimerService.shared
+    @Default(.agentsTabEnabled) private var agentsEnabled
+    @Default(.timerEnabled) private var timerEnabled
+    @Default(.netMonitorEnabled) private var netEnabled
+    @Default(.netMonitorShowInClosedNotch) private var showNetwork
 
-    /// Same order of size as the HUD banner (design-language §4: 34 pt).
-    static let height: CGFloat = 30
-
-    /// The width the closed music activity already uses (ContentView's
-    /// `computedChinWidth`): W plus one ear of (H - 12) + 10 on each side.
-    /// Matching it exactly matters because the closed layout is
-    /// leading-aligned: a strip wider than the music row would push the
-    /// album art off its ear. Design-language §4 asks for W + 2H; switch both
-    /// together when the EarSlots model (#10) lands.
-    static func width(notchWidth: CGFloat, notchHeight: CGFloat) -> CGFloat {
-        notchWidth + 2 * max(0, notchHeight - 12) + 20
+    init(items: Binding<[ClosedStripItem]>, reduceMotion: Bool) {
+        _items = items
+        self.reduceMotion = reduceMotion
     }
 
-    var body: some View {
-        if let first = center.stripItems.first {
-            LiveActivityLine(activity: first, extraCount: center.stripItems.count - 1, compact: true)
-                .padding(.horizontal, 8)
-                .frame(width: Self.width(notchWidth: notchWidth, notchHeight: notchHeight), height: Self.height)
-                // Comes down out of the notch while ContentView's ear spring
-                // grows the island under it (`liveStripShown`).
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -Self.height / 2)))
-                .animation(UmbarMotion.ear(reduce: reduceMotion), value: first)
+    private var sources: [ClosedStripItem] {
+        var result = center.stripItems.sorted { $0.startedAt > $1.startedAt }.map(ClosedStripItem.activity)
+        if privacy.usage.isActive { result.append(.privacy(privacy.usage)) }
+        if agentsEnabled, let value = AgentIndicator(snapshot: agents.snapshot) {
+            result.append(.agents(value))
+        }
+        switch LeadingTimeEarPolicy.owner(focusActive: !focus.state.isIdle, timer: timer.state,
+                                          alerting: timer.isAlerting, timerEnabled: timerEnabled) {
+        case .timer: result.append(.timer(timer.state, alerting: timer.isAlerting))
+        case .focus: result.append(.focus(focus.state))
+        case .none: break
+        }
+        if awake.isActive { result.append(.awake) }
+        if netEnabled && showNetwork { result.append(.network) }
+        return result
+    }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: sources, initial: true) { _, incoming in
+            let next = ClosedStripItem.ordered(incoming, replacing: items)
+            let oldIDs = Set(items.map(\.id))
+            let arrival = next.contains { !oldIDs.contains($0.id) }
+            let motion = arrival ? UmbarMotion.ear(reduce: reduceMotion) : UmbarMotion.close(reduce: reduceMotion)
+            withAnimation(next.map(\.id) == items.map(\.id) ? nil : motion) { items = next }
         }
     }
 }
+
+struct LiveActivityClosedStrip: View {
+    let items: [ClosedStripItem]
+    let notchWidth: CGFloat
+
+    var body: some View {
+        let width = notchWidth - 20
+        let rows = ClosedStripItem.rows(items, width: width)
+        let extra = items.count - rows.flatMap { $0 }.count
+        VStack(spacing: 4) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                HStack(spacing: 4) {
+                    ForEach(row) { item in
+                        if case .activity(let activity) = item {
+                            LiveActivityLine(activity: activity, extraCount: 0, compact: true)
+                                .padding(.horizontal, 4)
+                        } else {
+                            chip(item)
+                                .frame(width: item.chipWidth, height: 24)
+                                .background(.white.opacity(0.09), in: Capsule())
+                        }
+                    }
+                    if extra > 0 && index == rows.count - 1 {
+                        Text(verbatim: "+\(extra)")
+                            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(PageTokens.textSecondary)
+                            .fixedSize()
+                    }
+                }
+                .frame(width: width, height: 28)
+                .transition(.opacity)
+            }
+        }
+        .padding(.bottom, 8)
+    }
+
+    @ViewBuilder private func chip(_ item: ClosedStripItem) -> some View {
+        switch item {
+        case .activity: EmptyView()
+        case .agents(let value): AgentsClosedChip(content: value)
+        case .privacy(let usage): PrivacyClosedChip(usage: usage)
+        case .awake: CaffeinateClosedChip()
+        case .network: NetMonitorClosedChip()
+        case .timer(let state, let alerting): TimerClosedChip(state: state, alerting: alerting)
+        case .focus(let state): FocusTimerClosedChip(state: state)
+        }
+    }
+}
+
+#if DEBUG
+/// Same strip and silhouette as the app, without starting any services.
+struct ClosedStripFixture: View {
+    let notch: CGSize
+    let items: [ClosedStripItem]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(width: notch.width - 20, height: notch.height)
+            LiveActivityClosedStrip(items: items, notchWidth: notch.width)
+        }
+        .padding(.horizontal, cornerRadiusInsets.closed.bottom)
+        .background(.black, in: NotchShape())
+    }
+}
+#endif
 
 // MARK: - "Şimdi" page row
 
@@ -154,14 +230,14 @@ struct LiveActivityList: View {
     let limit: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             let shown = Array(items.prefix(limit))
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
                 // The count of the ones that did not fit goes on the last line.
                 LiveActivityLine(activity: item, extraCount: index == shown.count - 1 ? items.count - shown.count : 0, compact: false)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
-                    .frame(height: 24)
+                    .frame(height: 28)
                     .background(LiveTokens.raised, in: Capsule())
             }
         }
@@ -184,20 +260,21 @@ private struct LiveActivityLine: View {
                 .foregroundStyle(glyphColor)
                 .frame(width: 14)
             Text(LiveActivityText.title(activity))
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(LiveTokens.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .layoutPriority(compact ? 0 : 1)
-            if compact { Spacer(minLength: 4) }
+                .frame(minWidth: compact ? 44 : 64, alignment: .leading)
+            Spacer(minLength: 0)
             Text(LiveActivityText.detail(activity))
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(LiveTokens.textSecondary)
                 .lineLimit(1)
-                .fixedSize()
+                .truncationMode(.tail)
+                .layoutPriority(1)
             if extraCount > 0 {
                 Text(verbatim: "+\(extraCount)")
-                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(LiveTokens.textSecondary)
                     .fixedSize()
             }
