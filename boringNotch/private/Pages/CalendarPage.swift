@@ -95,22 +95,21 @@ struct CalendarPageContent: View {
 
     static let headerWidth: CGFloat = 92
     static let gridGap: CGFloat = 12
-    static let listGap: CGFloat = 16
 
     private var visible: [EventModel] { access.canList ? CalendarFilter.visible(items) : [] }
 
+    /// The day list sits where Şimdi's today column does, at its width, so
+    /// the divider stays put between the two pages.
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            MonthHeader(grid: $grid, selected: $selected, today: now)
-                .frame(width: Self.headerWidth, alignment: .topLeading)
-            MonthGridView(grid: $grid, selected: $selected, today: now, busyDays: busyDays)
-                .padding(.leading, Self.gridGap)
-            PanelColumnDivider().padding(.leading, Self.listGap)
+        PageColumns(sideWidth: TodayColumnContent.width) {
+            HStack(alignment: .top, spacing: Self.gridGap) {
+                MonthHeader(grid: $grid, selected: $selected, today: now)
+                    .frame(width: Self.headerWidth, alignment: .topLeading)
+                MonthGridView(grid: $grid, selected: $selected, today: now, busyDays: busyDays)
+            }
+        } side: {
             dayColumn
-                .padding(.leading, Self.listGap)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     /// Start-of-day dates with at least one visible item, for the dots.
@@ -271,7 +270,7 @@ private struct MonthGridView: View {
             HStack(spacing: 0) {
                 ForEach(Array(grid.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(PageTokens.button)
+                        .font(PageTokens.caption.weight(.semibold))
                         .foregroundStyle(PageTokens.textSecondary)
                         .frame(width: Self.cell.width, height: Self.lettersHeight)
                 }
@@ -434,7 +433,7 @@ private struct DayList: View {
                     ForEach(agenda.overdue) { DayRow(event: $0, now: now, overdue: true) }
                     if !agenda.allDay.isEmpty {
                         Text(String(localized: "now.today.allDay", defaultValue: "All day"))
-                            .font(PageTokens.button)
+                            .font(PageTokens.caption.weight(.semibold))
                             .foregroundStyle(PageTokens.textSecondary)
                             .frame(height: 18, alignment: .bottom)
                             .accessibilityAddTraits(.isHeader)
@@ -623,7 +622,7 @@ private struct AccessRow: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: state.glyph(glyph))
-                .font(PageTokens.button)
+                .font(PageTokens.caption.weight(.semibold))
                 .accessibilityHidden(true)
             Text(text)
                 .font(PageTokens.caption)
