@@ -270,8 +270,7 @@ struct ContentView: View {
                     .background(alignment: .topTrailing) {
                         // An explicit trailing stack, like the leading one below.
                         ZStack(alignment: .topTrailing) {
-                            // Drawn first: the outermost ear, its black runs under the ones it sits beyond.
-                            AgentsClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
+                            // Agents ear hidden until the closed-island redesign (design/ui-pro): a one-sided ear off-centres the island.
                             PrivacyClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
                             CaffeinateClosedBadge(isClosed: vm.notchState == .closed, height: vm.effectiveClosedNotchHeight)
                         }
