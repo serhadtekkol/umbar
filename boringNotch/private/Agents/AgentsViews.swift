@@ -346,7 +346,7 @@ struct AgentsClosedChip: View {
             .frame(width: split ? ear : nil)
         }
         .saturation(content.highlighted ? 1 : 0)
-        .opacity(content.highlighted ? 1 : 0.52)
+        .opacity(content.highlighted ? 1 : 0.6)
         .animation(reduceMotion ? nil : UmbarMotion.ear(), value: content.highlighted)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(content.project), \(AgentsText.count(content.state, content.stateCount))"))
