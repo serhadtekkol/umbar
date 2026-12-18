@@ -54,13 +54,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No brightness control (DDC)"
+            "value": "Not adjustable on this display"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parlaklık kontrolü yok (DDC)"
+            "value": "Bu ekranda ayarlanamıyor"
           }
         }
       }

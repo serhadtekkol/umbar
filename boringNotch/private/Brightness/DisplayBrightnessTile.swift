@@ -26,7 +26,8 @@ struct DisplayBrightnessChip: View {
         Button(action: open) {
             HStack(spacing: 4) {
                 Image(systemName: "sun.max.fill")
-                if let level { Text(verbatim: level).monospacedDigit() }
+                Text("Brightness")
+                if let level { Text(verbatim: level).monospacedDigit().foregroundStyle(PageTokens.textSecondary) }
             }
             .font(PageTokens.button)
             .foregroundStyle(PageTokens.textPrimary)
@@ -53,7 +54,7 @@ struct DisplayBrightnessStrip: View {
         HStack(spacing: PageTokens.tileGap) {
             if let close {
                 Button(action: close) {
-                    Image(systemName: "xmark")
+                    Image(systemName: "chevron.left")
                         .font(PageTokens.button)
                         .foregroundStyle(PageTokens.textPrimary)
                         .frame(width: QuickTogglesRow.height, height: QuickTogglesRow.height)
@@ -91,7 +92,8 @@ private struct DisplayBrightnessRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "sun.max.fill")
+            // Which display, not what: the strip's sun already says brightness.
+            Image(systemName: CGDisplayIsBuiltin(row.id) != 0 ? "laptopcomputer" : "display")
                 .font(PageTokens.body.weight(.semibold))
                 .foregroundStyle(PageTokens.textSecondary)
                 .frame(width: 16)
@@ -115,6 +117,10 @@ private struct DisplayBrightnessRow: View {
     private var control: some View {
         switch row.control {
         case .builtIn, .ddc:
+            Image(systemName: "sun.min.fill")
+                .font(PageTokens.caption)
+                .foregroundStyle(PageTokens.textSecondary)
+                .accessibilityHidden(true)
             CustomSlider(value: $value, range: 0...1, color: PageTokens.textPrimary,
                          dragging: $dragging, lastDragged: $lastDragged,
                          onValueChange: onChange, onDragChange: onChange)
