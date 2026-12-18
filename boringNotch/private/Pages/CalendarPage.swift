@@ -310,6 +310,7 @@ private struct MonthGridView: View {
         DayCell(day: day,
                 inMonth: grid.isInMonth(day),
                 isToday: grid.calendar.isDate(day, inSameDayAs: today),
+                isPast: day < grid.calendar.startOfDay(for: today),
                 isSelected: grid.calendar.isDate(day, inSameDayAs: selected),
                 isBusy: busyDays.contains(day),
                 calendar: grid.calendar) {
@@ -333,6 +334,7 @@ private struct DayCell: View {
     let day: Date
     let inMonth: Bool
     let isToday: Bool
+    let isPast: Bool
     let isSelected: Bool
     let isBusy: Bool
     let calendar: Calendar
@@ -345,20 +347,23 @@ private struct DayCell: View {
         Button(action: action) {
             ZStack {
                 if isToday {
-                    Circle().fill(Color.white).frame(width: 17, height: 17)
+                    // Today is the month's one coloured thing; the glow lifts it off the glass.
+                    Circle().fill(Color.effectiveAccent).frame(width: 20, height: 20)
+                        .shadow(color: Color.effectiveAccent.opacity(0.6), radius: 6)
                 } else if hovering {
                     Circle().fill(PageTokens.raisedStrong).frame(width: 17, height: 17)
                 }
                 if isSelected {
-                    Circle().strokeBorder(PageTokens.textPrimary, lineWidth: 1.5).frame(width: 21, height: 21)
+                    Circle().strokeBorder(isToday ? Color.white : PageTokens.textPrimary.opacity(0.8), lineWidth: 1.5)
+                        .frame(width: isToday ? 24 : 21, height: isToday ? 24 : 21)
                 }
                 Text(day.formatted(.dateTime.day()))
-                    .font(.system(size: 12, weight: isToday ? .semibold : .regular).monospacedDigit())
-                    .foregroundStyle(isToday ? Color.black : inMonth ? PageTokens.textPrimary : PageTokens.textSecondary)
+                    .font(.system(size: 12, weight: isToday ? .bold : .medium).monospacedDigit())
+                    .foregroundStyle(isToday ? Color.white : PageTokens.textPrimary.opacity(dayOpacity))
                 if isBusy {
                     Circle()
-                        .fill(PageTokens.textSecondary)
-                        .frame(width: 3, height: 3)
+                        .fill(Color.effectiveAccent.opacity(isPast ? 0.5 : 1))
+                        .frame(width: 4, height: 4)
                         .offset(x: 13)
                 }
             }
@@ -371,6 +376,13 @@ private struct DayCell: View {
         .accessibilityLabel(day.formatted(.dateTime.day().month(.wide).weekday(.wide)))
         .accessibilityValue(value)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// Coming days read clearly, passed ones fade, other months fade most.
+    private var dayOpacity: Double {
+        if !inMonth { return 0.22 }
+        if isPast || hovering { return hovering ? 0.9 : 0.4 }
+        return 0.82
     }
 
     private var value: String {
