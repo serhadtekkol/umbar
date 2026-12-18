@@ -230,10 +230,6 @@ struct NetSparkline: View {
     var body: some View {
         Canvas { context, size in
             let points = history.points
-            var baseline = Path()
-            baseline.move(to: CGPoint(x: 0, y: size.height - 0.5))
-            baseline.addLine(to: CGPoint(x: size.width, y: size.height - 0.5))
-            context.stroke(baseline, with: .color(NetTokens.track.opacity(0.6)), lineWidth: 1)
             guard let newest = points.last?.time, points.count >= 2 else { return }
 
             let peak = history.peak
@@ -244,29 +240,32 @@ struct NetSparkline: View {
                 let y = size.height - 1 - (size.height - 2) * CGFloat((value / peak).squareRoot())
                 return CGPoint(x: x, y: y)
             }
+            // Curve through the midpoints so per-second steps read as one soft line.
+            func smooth(_ pts: [CGPoint], into path: inout Path) {
+                path.addLine(to: pts[0])
+                for i in 1..<pts.count {
+                    let mid = CGPoint(x: (pts[i - 1].x + pts[i].x) / 2, y: (pts[i - 1].y + pts[i].y) / 2)
+                    path.addQuadCurve(to: mid, control: pts[i - 1])
+                }
+                path.addLine(to: pts[pts.count - 1])
+            }
+            let rx = points.map { position($0.time, $0.rx) }
+            let tx = points.map { position($0.time, $0.tx) }
 
             var download = Path()
-            download.move(to: CGPoint(x: position(points[0].time, 0).x, y: size.height))
-            for point in points { download.addLine(to: position(point.time, point.rx)) }
+            download.move(to: CGPoint(x: rx[0].x, y: size.height))
+            smooth(rx, into: &download)
             download.addLine(to: CGPoint(x: size.width, y: size.height))
             download.closeSubpath()
-            context.fill(download, with: .color(PageTokens.live.opacity(0.35)))
+            context.fill(download, with: .linearGradient(
+                Gradient(colors: [PageTokens.live.opacity(0.28), PageTokens.live.opacity(0)]),
+                startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
 
-            var downloadEdge = Path()
-            var upload = Path()
-            for (index, point) in points.enumerated() {
-                let rx = position(point.time, point.rx)
-                let tx = position(point.time, point.tx)
-                if index == 0 {
-                    downloadEdge.move(to: rx)
-                    upload.move(to: tx)
-                } else {
-                    downloadEdge.addLine(to: rx)
-                    upload.addLine(to: tx)
-                }
-            }
-            context.stroke(downloadEdge, with: .color(PageTokens.live), lineWidth: 1.25)
-            context.stroke(upload, with: .color(PageTokens.textPrimary.opacity(0.85)), lineWidth: 1)
+            var downloadEdge = Path(); downloadEdge.move(to: rx[0]); smooth(rx, into: &downloadEdge)
+            var upload = Path(); upload.move(to: tx[0]); smooth(tx, into: &upload)
+            let round = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+            context.stroke(downloadEdge, with: .color(PageTokens.live.opacity(0.9)), style: round)
+            context.stroke(upload, with: .color(PageTokens.textPrimary.opacity(0.45)), style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
         }
     }
 }
