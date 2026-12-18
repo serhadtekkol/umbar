@@ -150,8 +150,6 @@ struct CalendarPageContent: View {
                     pane: .reminders,
                     onAllow: onAllowReminders)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(PageTokens.m)
-                .pageTile()
             } else {
                 // First use of the calendar is where Calendar access is asked
                 // for, never at launch (AC-1.12, #59); AC-6.5 when declined.
@@ -164,8 +162,6 @@ struct CalendarPageContent: View {
                     pane: .calendars,
                     onAllow: onAllowCalendar)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(PageTokens.m)
-                .pageTile()
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -202,12 +198,13 @@ private struct MonthHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // The page's one large line.
             Text(grid.month.formatted(.dateTime.month(.wide)))
-                .font(PageTokens.sectionTitle)
+                .font(PageTokens.hero)
                 .foregroundStyle(PageTokens.textPrimary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(height: 20, alignment: .leading)
+                .minimumScaleFactor(0.6)
+                .frame(height: 28, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
             Text(grid.month.formatted(.dateTime.year()))
                 .font(PageTokens.caption.monospacedDigit())

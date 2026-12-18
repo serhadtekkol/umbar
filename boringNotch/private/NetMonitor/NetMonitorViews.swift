@@ -130,30 +130,29 @@ struct NetworkPageContent: View {
     }
 
     private var speeds: some View {
-        HStack(alignment: .top, spacing: 16) {
-            speed(symbol: "arrow.down", value: snapshot.rxRate, tint: PageTokens.live,
+        // Download is the page's one large number; upload sits beside it,
+        // smaller. The arrows name them (and the tooltip, and VoiceOver).
+        HStack(alignment: .firstTextBaseline, spacing: 20) {
+            speed(symbol: "arrow.down", value: snapshot.rxRate, tint: PageTokens.live, font: PageTokens.value,
                   label: String(localized: "netmonitor.download.a11y", defaultValue: "Download"))
-            speed(symbol: "arrow.up", value: snapshot.txRate, tint: PageTokens.textPrimary,
+            speed(symbol: "arrow.up", value: snapshot.txRate, tint: PageTokens.textSecondary,
+                  font: .system(size: 17, weight: .semibold).monospacedDigit(),
                   label: String(localized: "netmonitor.upload.a11y", defaultValue: "Upload"))
         }
     }
 
-    private func speed(symbol: String, value: Double, tint: Color, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Image(systemName: symbol)
-                    .font(PageTokens.sectionTitle)
-                    .foregroundStyle(tint)
-                Text(NetByteFormat.rate(value))
-                    .font(PageTokens.value)
-                    .foregroundStyle(PageTokens.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            Text(label)
-                .font(PageTokens.caption)
-                .foregroundStyle(PageTokens.textSecondary)
+    private func speed(symbol: String, value: Double, tint: Color, font: Font, label: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Image(systemName: symbol)
+                .font(PageTokens.sectionTitle.weight(.bold))
+                .foregroundStyle(tint)
+            Text(NetByteFormat.rate(value))
+                .font(font)
+                .foregroundStyle(PageTokens.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
+        .help(label)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(NetByteFormat.rate(value))
@@ -162,8 +161,8 @@ struct NetworkPageContent: View {
     private var totals: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(String(localized: "netmonitor.totals.title", defaultValue: "Totals on this network"))
-                .font(PageTokens.sectionTitle)
-                .foregroundStyle(PageTokens.textPrimary)
+                .font(PageTokens.caption.weight(.semibold))
+                .foregroundStyle(PageTokens.textSecondary)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             totalRow(String(localized: "netmonitor.total.session", defaultValue: "This session"), snapshot.session)

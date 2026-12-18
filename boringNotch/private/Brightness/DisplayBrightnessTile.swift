@@ -65,16 +65,15 @@ struct DisplayBrightnessStrip: View {
                 .help(String(localized: "brightness.close", defaultValue: "Back to quick toggles"))
                 .accessibilityLabel(String(localized: "brightness.close", defaultValue: "Back to quick toggles"))
             }
-            HStack(spacing: 0) {
-                ForEach(Array(model.rows.enumerated()), id: \.element.id) { index, row in
-                    if index > 0 { PanelColumnDivider().padding(.horizontal, PageTokens.s) }
+            // Displays apart by space, no rule between them.
+            HStack(spacing: 2 * PageTokens.l) {
+                ForEach(model.rows) { row in
                     DisplayBrightnessRow(row: row) { model.set($0, for: row.id) }
                 }
             }
-            .padding(.horizontal, PageTokens.m)
+            .padding(.horizontal, PageTokens.s)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: QuickTogglesRow.height)
-            .pageTile(radius: QuickTogglesRow.height / 2)
         }
         .onAppear { model.refresh() }
         .accessibilityElement(children: .contain)

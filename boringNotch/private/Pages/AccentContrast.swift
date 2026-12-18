@@ -34,6 +34,20 @@ enum AccentContrast {
         return white
     }
 
+    static let black = RGB(r: 0, g: 0, b: 0)
+    /// Text tinted from content (the artwork's colour), on the island.
+    static let textTarget = 5.0
+
+    /// A content colour as text on the bare island: mixed toward white in
+    /// 5 % steps until it reaches 5:1 on black, AA with room for glass.
+    static func liftedForText(_ color: RGB) -> RGB {
+        for step in 0...20 {
+            let lifted = mix(color, white, Double(step) / 20)
+            if ratio(lifted, black) >= textTarget { return lifted }
+        }
+        return white
+    }
+
     static func buttonFill(_ accent: RGB) -> RGB {
         mix(tileOverBlack, accent, fillOpacity)
     }

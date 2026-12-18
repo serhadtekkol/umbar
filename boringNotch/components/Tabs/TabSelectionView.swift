@@ -53,9 +53,8 @@ struct TabSelectionView: View {
                 }
             }
             if showSettings {
-                Rectangle().fill(.white.opacity(0.16)).frame(width: 1, height: 16)
-                    .padding(.horizontal, 4)
-                    .accessibilityHidden(true)
+                // Apart from the pages by space, not a rule.
+                Spacer().frame(width: 8)
                 Button {
                     SettingsWindowController.shared.showWindow()
                 } label: {
@@ -73,9 +72,9 @@ struct TabSelectionView: View {
         .padding(4)
         .frame(height: PanelLayout.switcherHeight)
         .fixedSize()
+        // No edge line: the capsule stands off the desktop by its shadow.
         .background(Color.black.opacity(0.91), in: Capsule())
-        .overlay { Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1).allowsHitTesting(false) }
-        .shadow(color: .black.opacity(0.22), radius: 6, y: 3)
+        .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
         .animation(reduceMotion ? nil : UmbarMotion.tab(reduce: false), value: shownView)
         // System focus ring (design-language §3.1 `island.focus`), not a drawn one.
         .focusable()

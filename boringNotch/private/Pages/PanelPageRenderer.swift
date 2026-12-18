@@ -265,6 +265,8 @@ enum PanelPageRenderer {
             return true
         }
         music.albumArt = art
+        // The fixture art's average (indigo into pink), for what tints from it.
+        music.avgColor = NSColor(srgbRed: 0.67, green: 0.26, blue: 0.59, alpha: 1)
         music.songTitle = "Gesaffelstein — Pursuit (Extended Version)"
         music.artistName = "Gesaffelstein"
         music.songDuration = 245

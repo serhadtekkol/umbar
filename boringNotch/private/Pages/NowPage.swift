@@ -120,17 +120,15 @@ struct TodayColumnContent: View {
             }
         }
         .frame(width: Self.width, alignment: .topLeading)
-        .overlay(alignment: .leading) {
-            PanelColumnDivider().offset(x: -PageTokens.l)
-        }
         .accessibilityElement(children: .contain)
     }
 
     private func header(more: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
+            // The song title is the page's one heading; "Today" is a label.
             Text(String(localized: "now.today.title", defaultValue: "Today"))
-                .umbarFont(.display, size: 13, weight: 600)
-                .foregroundStyle(PageTokens.textPrimary)
+                .umbarFont(.display, size: 11, weight: 600)
+                .foregroundStyle(PageTokens.textSecondary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)
             if more > 0 {

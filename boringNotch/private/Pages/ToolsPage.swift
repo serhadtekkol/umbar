@@ -51,10 +51,11 @@ struct ToolsPage: View {
             if caffeinateOn || focusOn || timerOn || eyeBreakOn {
                 // One tile per tool, filling what the toggle rows leave, so
                 // the controls sit on the page's bottom edge like every page.
-                HStack(alignment: .top, spacing: PageTokens.tileGap) {
-                    if caffeinateOn { CaffeinateTile().pageTile() }
-                    if focusOn || timerOn { timeTile.pageTile() }
-                    if eyeBreakOn { EyeBreakTile().pageTile() }
+                // No surfaces: two gaps keep the tools apart.
+                HStack(alignment: .top, spacing: 2 * PageTokens.l) {
+                    if caffeinateOn { CaffeinateTile() }
+                    if focusOn || timerOn { timeTile }
+                    if eyeBreakOn { EyeBreakTile() }
                 }
                 .frame(maxHeight: .infinity)
             }
@@ -163,7 +164,6 @@ struct ToolTile<Controls: View, Accessory: View, Status: View>: View {
             Spacer(minLength: 0)
             controls()
         }
-        .padding(.horizontal, PageTokens.m)
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(maxHeight: .infinity, alignment: .topLeading)

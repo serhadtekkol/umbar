@@ -16,15 +16,19 @@ import SwiftUI
 /// there is one palette, not a light and a dark one. Local until
 /// UmbarTokens lands, like `MusicSpace`.
 ///
-/// Every page is built from the same parts: `PageColumns` (main + side
-/// behind a hairline), `.pageTile()` for anything that sits on a surface,
-/// `PageButtonStyle` for every button, and the type ramp below.
+/// The language ("Sessiz Cam"): content sits on the island's material with
+/// no tiles and no hairlines; space does the grouping. Each page has one
+/// large element (`hero` or `value`) and everything else steps back; colour
+/// comes from the content (artwork, agent state, calendar, traffic), never
+/// from chrome. Every page is built from `PageColumns` (main + side, apart
+/// by space), `.pageTile()` where a state needs a surface, `PageButtonStyle`
+/// for every button, and the type ramp below.
 enum PageTokens {
     static let textPrimary = Color(red: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF7 / 255)
-    /// 9.9:1 on black, 9.4:1 on `tileFill`, 8.7:1 on `tileFillSelected`.
+    /// 9.9:1 on black, 8.7:1 on `tileFillSelected`.
     static let textSecondary = Color(white: 0.70)
     /// Opaque fills for things that float over other content (drag preview,
-    /// undo chip, gauge tracks). Page surfaces use `tileFill` instead.
+    /// undo chip, gauge tracks).
     static let raised = Color(white: 0.095)
     static let raisedStrong = Color(white: 0.17)
     /// Amber means "live" only, and always comes with a shape.
@@ -32,14 +36,12 @@ enum PageTokens {
     /// Errors and "overdue" only, always with a glyph: 8.3:1 on black.
     static let danger = Color(red: 0xFF / 255, green: 0x7B / 255, blue: 0x72 / 255)
 
-    // Surfaces: faint and translucent, so they read on solid black and on glass alike.
+    /// The faintest surface, for a drop target while something is dragged
+    /// over it; `AccentContrast` is computed over it.
     static let tileFill = Color.white.opacity(0.035)
+    /// Hover and selection: the only fill a resting page shows.
     static let tileFillSelected = Color.white.opacity(0.08)
-    static let tileHairline = Color.white.opacity(0.06)
-    static let buttonFill = Color.white.opacity(0.06)
-    /// Column dividers and section rules. 1 pt: at 0.5 pt a divider with
-    /// no fill beside it disappears on a non-Retina screen.
-    static let hairline = Color.white.opacity(0.10)
+    static let buttonFill = Color.white.opacity(0.08)
 
     /// The user's accent, lifted toward white only as far as a primary
     /// button's label needs (`AccentContrast`, 6:1 on its fill).
@@ -49,18 +51,30 @@ enum PageTokens {
         return Color(.sRGB, red: lifted.r, green: lifted.g, blue: lifted.b)
     }
 
+    /// Text in a colour taken from content (the artwork's), lifted until it
+    /// reads at 5:1 on the island (`AccentContrast.liftedForText`).
+    static func contentText(_ color: NSColor) -> Color {
+        guard let c = color.usingColorSpace(.sRGB) else { return textSecondary }
+        let lifted = AccentContrast.liftedForText(.init(r: c.redComponent, g: c.greenComponent, b: c.blueComponent))
+        return Color(.sRGB, red: lifted.r, green: lifted.g, blue: lifted.b)
+    }
+
     // Type ramp (SF Pro): one size per role.
+    /// The page's one large line (a song, a date, an agent that asks).
+    static let hero = Font.system(size: 22, weight: .bold)
     static let sectionTitle = Font.system(size: 13, weight: .semibold)
     static let body = Font.system(size: 12)
     static let caption = Font.system(size: 11)
-    static let value = Font.system(size: 20, weight: .semibold).monospacedDigit()
+    /// The page's one large number (speeds, a timer).
+    static let value = Font.system(size: 26, weight: .semibold).monospacedDigit()
     static let button = Font.system(size: 11, weight: .semibold)
 
     static let s: CGFloat = 8
     static let m: CGFloat = 12
     static let l: CGFloat = 16
     static let tileRadius: CGFloat = 12
-    /// Between neighbouring tiles, in a row or a column.
+    /// Between neighbouring blocks in a row or a column. With no surfaces
+    /// it is the only thing keeping them apart.
     static let tileGap: CGFloat = 6
     static let buttonHeight: CGFloat = 24
     /// The side column of Ajanlar, Ağ and Ayna. Şimdi's agenda is wider
@@ -68,27 +82,16 @@ enum PageTokens {
     static let sideWidth: CGFloat = 184
 }
 
-struct PanelColumnDivider: View {
-    var body: some View {
-        Rectangle()
-            .fill(PageTokens.hairline)
-            .frame(width: 1)
-            .padding(.vertical, PageTokens.s)
-            .accessibilityHidden(true)
-    }
-}
-
 /// The page grammar: the main content takes the width, an optional side
-/// column of fixed width sits behind a hairline. Top-aligned.
+/// column of fixed width sits beside it, two gaps apart. Top-aligned.
 struct PageColumns<Main: View, Side: View>: View {
     var sideWidth: CGFloat = PageTokens.sideWidth
     @ViewBuilder let main: Main
     @ViewBuilder let side: Side
 
     var body: some View {
-        HStack(alignment: .top, spacing: PageTokens.l) {
+        HStack(alignment: .top, spacing: 2 * PageTokens.l) {
             main.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            PanelColumnDivider()
             side.frame(width: sideWidth, alignment: .topLeading)
                 .frame(maxHeight: .infinity, alignment: .topLeading)
         }
@@ -96,21 +99,27 @@ struct PageColumns<Main: View, Side: View>: View {
 }
 
 extension View {
-    /// The one surface on a page: white 3.5 % with a 0.5 pt white 6 % edge
-    /// (8 % while selected or hovered). `tint` warms it for a state that
-    /// needs attention, such as an agent asking a question.
+    /// A surface only where a state asks for one: `selected` (hover,
+    /// selection) is the lightest fill; `tint` (an agent asking, a battery
+    /// running out) is a glow of that colour from the leading edge. At
+    /// rest it draws nothing.
     func pageTile(selected: Bool = false, tint: Color? = nil,
                   radius: CGFloat = PageTokens.tileRadius) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background {
-            shape.fill(tint.map { $0.opacity(0.08) } ?? (selected ? PageTokens.tileFillSelected : PageTokens.tileFill))
-                .overlay(shape.strokeBorder(tint.map { $0.opacity(0.22) } ?? PageTokens.tileHairline, lineWidth: 0.5))
+            if let tint {
+                shape.fill(LinearGradient(colors: [tint.opacity(0.18), tint.opacity(0)],
+                                          startPoint: .leading, endPoint: .trailing))
+            } else if selected {
+                shape.fill(PageTokens.tileFillSelected)
+            }
         }
     }
 }
 
-/// Every button on a page. Primary: the accent as a 16 % tinted capsule;
-/// secondary: white 6 %. Same height and type, so a row of them lines up.
+/// Every button on a page: a borderless pill. Primary: the accent on a
+/// 16 % fill of itself; secondary: white 8 %. Same height and type, so a
+/// row of them lines up.
 struct PageButtonStyle: ButtonStyle {
     var primary = false
     @Environment(\.isEnabled) private var isEnabled
@@ -121,12 +130,9 @@ struct PageButtonStyle: ButtonStyle {
             .font(PageTokens.button)
             .foregroundStyle(primary ? accent : PageTokens.textPrimary)
             .lineLimit(1)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 10)
             .frame(minWidth: 28, minHeight: PageTokens.buttonHeight)
-            .background {
-                Capsule().fill(primary ? accent.opacity(0.16) : PageTokens.buttonFill)
-                    .overlay(Capsule().strokeBorder(primary ? accent.opacity(0.22) : PageTokens.tileHairline, lineWidth: 0.5))
-            }
+            .background(primary ? accent.opacity(0.16) : PageTokens.buttonFill, in: Capsule())
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : (isEnabled ? 1 : 0.4))
     }

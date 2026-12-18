@@ -27,6 +27,13 @@ struct AccentContrastTests {
         #expect(AccentContrast.ratio(text, AccentContrast.buttonFill(text)) >= 4.5)
     }
 
+    /// Şimdi's artist and times take the artwork's colour as text on black.
+    @Test(arguments: accents)
+    func contentTextPassesOnBlack(_ color: RGB) {
+        let text = AccentContrast.liftedForText(color)
+        #expect(AccentContrast.ratio(text, AccentContrast.black) >= 4.5)
+    }
+
     @Test func aLightAccentIsLeftAlone() {
         let yellow = RGB(r: 1, g: 1, b: 0)
         #expect(AccentContrast.lifted(yellow) == yellow)
