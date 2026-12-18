@@ -131,32 +131,31 @@ private struct BTBatteryChip: View {
         [device.battery.left, device.battery.right, device.battery.single].compactMap { $0 }.contains { $0 < BTBatteryText.lowThreshold }
     }
 
-    private var lowest: Int? {
-        [device.battery.left, device.battery.right, device.battery.single].compactMap { $0 }.min()
-    }
-
     var body: some View {
         HStack(spacing: 5) {
-            Image(systemName: BTBatteryText.symbol(device.kind))
+            Image(systemName: isLow ? "battery.25" : BTBatteryText.symbol(device.kind))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(isLow ? Color.orange : PageTokens.textSecondary)
                 .frame(width: 14)
-            // Icon and the lowest level only: names and per-bud levels made the
-            // line a row of wide capsules. Both stay in the tooltip and VoiceOver.
-            if let lowest {
-                Text(BTBatteryText.percent(lowest))
-                    .font(.system(size: 11, weight: .medium).monospacedDigit())
-                    .foregroundStyle(isLow ? Color.orange : PageTokens.textPrimary)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
+            Text(device.name)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(PageTokens.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: 130, alignment: .leading)
+                .fixedSize(horizontal: true, vertical: false)
+            Text(BTBatteryText.levels(device.battery))
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(isLow ? Color.orange : PageTokens.textSecondary)
+                .lineLimit(1)
+                .fixedSize()
         }
         .padding(.horizontal, 8)
         .frame(height: BTBatteryStrip.height)
         // A device running out glows orange; the battery glyph and its
         // number say it too.
         .pageTile(tint: isLow ? .orange : nil, radius: BTBatteryStrip.height / 2)
-        .help("\(device.name) · \(BTBatteryText.levels(device.battery))")
+        .help(device.name)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(device.name)
         .accessibilityValue(BTBatteryText.spoken(device.battery))

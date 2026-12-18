@@ -221,8 +221,7 @@ struct NetworkPageContent: View {
     }
 }
 
-/// Last 60 s of download (amber, filled) and upload (white line), on one
-/// shared scale so the two are comparable. Drawn with a Canvas: one draw
+/// Last 60 s of download: one amber line over a fading gradient. Drawn with a Canvas: one draw
 /// call per second instead of a view per point.
 struct NetSparkline: View {
     let history: NetRateHistory
@@ -250,7 +249,6 @@ struct NetSparkline: View {
                 path.addLine(to: pts[pts.count - 1])
             }
             let rx = points.map { position($0.time, $0.rx) }
-            let tx = points.map { position($0.time, $0.tx) }
 
             var download = Path()
             download.move(to: CGPoint(x: rx[0].x, y: size.height))
@@ -258,14 +256,12 @@ struct NetSparkline: View {
             download.addLine(to: CGPoint(x: size.width, y: size.height))
             download.closeSubpath()
             context.fill(download, with: .linearGradient(
-                Gradient(colors: [PageTokens.live.opacity(0.28), PageTokens.live.opacity(0)]),
+                Gradient(colors: [PageTokens.live.opacity(0.45), PageTokens.live.opacity(0.12), PageTokens.live.opacity(0)]),
                 startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
 
             var downloadEdge = Path(); downloadEdge.move(to: rx[0]); smooth(rx, into: &downloadEdge)
-            var upload = Path(); upload.move(to: tx[0]); smooth(tx, into: &upload)
-            let round = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
-            context.stroke(downloadEdge, with: .color(PageTokens.live.opacity(0.9)), style: round)
-            context.stroke(upload, with: .color(PageTokens.textPrimary.opacity(0.45)), style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
+            // One line over its gradient: upload is the number beside the hero, not a second curve.
+            context.stroke(downloadEdge, with: .color(PageTokens.live), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
     }
 }

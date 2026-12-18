@@ -66,7 +66,7 @@ enum AgentsText {
 
 // MARK: - State glyph
 
-/// Dot for a question, spinner while working, check when done, ring when idle.
+/// Question mark for a question, spinner while working, check when done, ring when idle.
 struct AgentStateIcon: View {
     let state: AgentState
     var size: CGFloat = 10
@@ -78,7 +78,9 @@ struct AgentStateIcon: View {
         Group {
             switch state {
             case .question:
-                Circle().fill(AgentTokens.question).frame(width: size * 0.85, height: size * 0.85)
+                Image(systemName: "questionmark")
+                    .font(.system(size: size, weight: .heavy))
+                    .foregroundStyle(AgentTokens.question)
             case .working:
                 AgentSpinner(size: size, reduce: reduceMotion || still)
                     .id(reduceMotion || still)
@@ -225,22 +227,19 @@ struct AgentsPageContent: View {
     private func side(_ snapshot: AgentsSnapshot) -> some View {
         let states = [AgentState.question, .working, .done, .idle].filter { snapshot.count($0) > 0 }
         return VStack(alignment: .leading, spacing: PageTokens.l) {
-            VStack(alignment: .leading, spacing: 2) {
-                if let lead = states.first {
-                    HStack(spacing: 8) {
-                        AgentStateIcon(state: lead, size: 16)
-                        Text(verbatim: AgentsText.count(lead, snapshot.count(lead)))
-                            .font(.system(size: 22, weight: .bold).monospacedDigit())
-                            .foregroundStyle(AgentTokens.color(lead))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+            // Icon and number per state, no words: ? asking, spinner working,
+            // check done, ring idle. Words stay in VoiceOver.
+            HStack(spacing: PageTokens.l) {
+                ForEach(states, id: \.self) { state in
+                    HStack(spacing: 5) {
+                        AgentStateIcon(state: state, size: 15)
+                        Text(verbatim: "\(snapshot.count(state))")
+                            .font(.system(size: 20, weight: .bold).monospacedDigit())
+                            .foregroundStyle(state == .idle ? PageTokens.textSecondary : AgentTokens.color(state))
                     }
                 }
-                Text(verbatim: states.dropFirst().map { AgentsText.count($0, snapshot.count($0)) }.joined(separator: " · "))
-                    .font(PageTokens.caption.monospacedDigit())
-                    .foregroundStyle(PageTokens.textSecondary)
-                    .lineLimit(1)
             }
+            .help(Text(verbatim: states.map { AgentsText.count($0, snapshot.count($0)) }.joined(separator: " · ")))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: states.map { AgentsText.count($0, snapshot.count($0)) }.joined(separator: ", ")))
             LazyVGrid(columns: [GridItem(.flexible(), spacing: PageTokens.m, alignment: .leading),

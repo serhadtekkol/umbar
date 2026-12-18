@@ -22,14 +22,29 @@ struct QuickTogglesRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            ForEach(QuickToggleKind.allCases, id: \.self) { kind in
-                QuickToggleTile(kind: kind, tile: store.tile(for: kind)) {
-                    Task { await store.activate(kind) }
-                }
-            }
+            // Devices take the toggles' place (like the brightness sliders)
+            // instead of squeezing in beside them.
             if store.showingDevices {
+                Button { store.showingDevices = false } label: {
+                    Image(systemName: "chevron.left")
+                        .font(PageTokens.button)
+                        .foregroundStyle(PageTokens.textPrimary)
+                        .frame(width: Self.height, height: Self.height)
+                        .background(Circle().fill(PageTokens.buttonFill))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(IslandPressStyle())
+                .help(String(localized: "brightness.close", defaultValue: "Back to quick toggles"))
+                .accessibilityLabel(String(localized: "brightness.close", defaultValue: "Back to quick toggles"))
                 deviceStrip
-                    .transition(.opacity.combined(with: .move(edge: .leading)))
+                    .transition(.opacity)
+            } else {
+                ForEach(QuickToggleKind.allCases, id: \.self) { kind in
+                    QuickToggleTile(kind: kind, tile: store.tile(for: kind)) {
+                        Task { await store.activate(kind) }
+                    }
+                }
+                .transition(.opacity)
             }
             Spacer(minLength: 0)
         }
@@ -267,7 +282,7 @@ private struct QuickDeviceChip: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 3) {
+            HStack(spacing: 5) {
                 if activity == .connecting || activity == .disconnecting {
                     ProgressView().controlSize(.mini)
                 } else if activity == .failed {
@@ -282,14 +297,14 @@ private struct QuickDeviceChip: View {
                 if let level = device.battery?.headline {
                     Text(level.formatted(.percent))
                         .monospacedDigit()
-                        .foregroundStyle(device.isConnected ? Color.black.opacity(0.6) : Color.white.opacity(0.7))
+                        .foregroundStyle(PageTokens.textSecondary)
                 }
             }
             .font(.system(size: 11, weight: .semibold))
-            .padding(.horizontal, 7)
+            .padding(.horizontal, 10)
             .frame(height: QuickTogglesRow.height)
-            .foregroundStyle(device.isConnected ? .black : .white)
-            .background(Capsule().fill(device.isConnected ? .white.opacity(0.92) : PageTokens.buttonFill))
+            .foregroundStyle(device.isConnected ? PageTokens.textPrimary : PageTokens.textSecondary)
+            .background(Capsule().fill(device.isConnected ? PageTokens.buttonFill : .clear))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
