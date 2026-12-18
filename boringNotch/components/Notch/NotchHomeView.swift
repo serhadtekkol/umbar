@@ -23,6 +23,8 @@ private enum MusicSpace {
 
 struct MusicPlayerView: View {
     @EnvironmentObject var vm: BoringViewModel
+    @ObservedObject private var musicManager = MusicManager.shared
+    @Environment(\.pageStyle) private var style
     let albumArtNamespace: Namespace.ID
     /// Kept compact so the artwork never dominates the open island.
     @State private var artSide: CGFloat = MusicPlayerImageSizes.size.opened.height
@@ -31,12 +33,40 @@ struct MusicPlayerView: View {
         HStack(alignment: .center, spacing: MusicSpace.l) {
             AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace, side: artSide)
                 .frame(width: artSide, height: artSide)
+                .background { if style == .quiet { artGlow } }
             MusicControlsView().drawingGroup().compositingGroup()
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                    artSide = min(104, max(80, $0))
+                    artSide = min(style.artRange.upperBound, max(style.artRange.lowerBound, $0))
                 }
         }
+        // 10, not `m`: at a 45 pt notch the page has 148 pt, the block 146.
+        .padding(style == .vivid ? 10 : 0)
+        .background { if style == .vivid { tintBlock } }
+    }
+
+    /// The artwork's colour, never so dark it reads as no colour.
+    private var tint: Color {
+        Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.8)
+    }
+
+    /// A: the artwork's light spilling onto the material. A gradient, not a
+    /// blur: it costs nothing to draw and stays inside the island's clip.
+    private var artGlow: some View {
+        RadialGradient(colors: [tint.opacity(musicManager.isPlaying ? 0.38 : 0.12), .clear],
+                       center: .center, startRadius: artSide * 0.3, endRadius: artSide * 1.05)
+            .frame(width: artSide * 2.2, height: artSide * 2.2)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// B: the block takes the artwork's colour. At most 24 %, so the
+    /// secondary text on it stays over 4.5:1 whatever the artwork is.
+    private var tintBlock: some View {
+        RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .fill(LinearGradient(colors: [tint.opacity(0.24), tint.opacity(0.08)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .accessibilityHidden(true)
     }
 }
 
@@ -139,6 +169,7 @@ struct MusicControlsView: View {
     @Default(.musicControlSlotLimit) private var slotLimit
     @State private var infoWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageStyle) private var style
 
     var body: some View {
         VStack(alignment: .leading, spacing: MusicSpace.m) {
@@ -163,24 +194,25 @@ struct MusicControlsView: View {
                 Text(verbatim: musicManager.songTitle)
                     .fixedSize(horizontal: false, vertical: true)
                 if reduceMotion {
-                    Text(verbatim: musicManager.songTitle).lineLimit(2)
+                    Text(verbatim: musicManager.songTitle).lineLimit(style == .classic ? 2 : 1)
                 } else {
                     MarqueeText($musicManager.songTitle, nsFont: .body, textColor: .white, frameWidth: width)
                 }
             }
-            .umbarFont(.display, size: 14, weight: 600)
+            .umbarFont(.display, size: style.titleSize, weight: style == .classic ? 600 : 700)
             .foregroundStyle(PageTokens.textPrimary)
-            .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36, alignment: .bottomLeading)
+            .frame(maxWidth: .infinity, minHeight: style.titleHeight, maxHeight: style.titleHeight, alignment: .bottomLeading)
             .help(musicManager.songTitle)
             MarqueeText(
                 $musicManager.artistName,
                 nsFont: .caption1,
-                textColor: Defaults[.playerColorTinting]
+                // B: the block already carries the tint; tinted text on it drops under 4.5:1.
+                textColor: Defaults[.playerColorTinting] && style != .vivid
                     ? Color(nsColor: musicManager.avgColor)
                         .ensureMinimumBrightness(factor: 0.72) : PageTokens.textSecondary,
                 frameWidth: width
             )
-            .umbarFont(.display, size: 11, weight: 400)
+            .umbarFont(.display, size: style.subtitleSize, weight: style == .classic ? 400 : 500)
         }
     }
 
@@ -210,6 +242,9 @@ struct MusicControlsView: View {
                 slotView(for: slot)
             }
         }
+        // B: the controls are one pill, like a media widget's.
+        .padding(style == .vivid ? MusicSpace.xs : 0)
+        .background { if style == .vivid { Capsule().fill(Color.white.opacity(0.10)) } }
         .frame(maxWidth: .infinity, alignment: .center)
     }
 
@@ -432,6 +467,7 @@ struct NotchHomeView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let todayFixture { todayFixture } else { TodayColumn() }
         }
+        .environment(\.pageStyle, .launch)
         // No transition of its own: Şimdi arrives with the panel or slides
         // in as a page (PanelPageView). A move(edge: .top) here fired on
         // both, so Şimdi alone dropped in from above.
@@ -451,7 +487,7 @@ struct MusicSliderView: View {
     let playbackRate: Double
     let isPlaying: Bool
     var onValueChange: (Double) -> Void
-
+    @Environment(\.pageStyle) private var style
 
     var body: some View {
         VStack(spacing: MusicSpace.xs) {
@@ -463,9 +499,10 @@ struct MusicSliderView: View {
                     : Defaults[.sliderColor] == SliderColorEnum.accent ? .effectiveAccent : .white,
                 dragging: $dragging,
                 lastDragged: $lastDragged,
-                onValueChange: onValueChange
+                onValueChange: onValueChange,
+                thickness: style.sliderThickness
             )
-            .frame(height: 10, alignment: .center)
+            .frame(height: max(10, style.sliderThickness + 4), alignment: .center)
 
             HStack {
                 Text(timeString(from: sliderValue))
@@ -473,7 +510,7 @@ struct MusicSliderView: View {
                 Text(timeString(from: duration))
             }
             .foregroundColor(
-                Defaults[.playerColorTinting]
+                Defaults[.playerColorTinting] && style != .vivid
                     ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.72) : PageTokens.textSecondary
             )
             .umbarFont(.numeric, size: 11, weight: 400)
@@ -506,11 +543,12 @@ struct CustomSlider: View {
     @Binding var lastDragged: Date
     var onValueChange: ((Double) -> Void)?
     var onDragChange: ((Double) -> Void)?
+    var thickness: CGFloat = 5
 
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
-            let height = CGFloat(dragging ? 9 : 5)
+            let height = dragging ? thickness + 4 : thickness
             let rangeSpan = range.upperBound - range.lowerBound
 
             let progress = rangeSpan == .zero ? 0 : (value - range.lowerBound) / rangeSpan
@@ -530,7 +568,7 @@ struct CustomSlider: View {
                     .animation(dragging ? nil : .linear(duration: 0.1), value: filledTrackWidth)
             }
             .cornerRadius(height / 2)
-            .frame(height: 10)
+            .frame(height: max(10, height))
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)

@@ -84,27 +84,96 @@ struct PageColumns<Main: View, Side: View>: View {
     var sideWidth: CGFloat = PageTokens.sideWidth
     @ViewBuilder let main: Main
     @ViewBuilder let side: Side
+    @Environment(\.pageStyle) private var style
 
     var body: some View {
-        HStack(alignment: .top, spacing: PageTokens.l) {
+        // Without the rule, space alone keeps the columns apart.
+        HStack(alignment: .top, spacing: style.columnRule ? PageTokens.l : 2 * PageTokens.l) {
             main.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            PanelColumnDivider()
+            if style.columnRule { PanelColumnDivider() }
             side.frame(width: sideWidth, alignment: .topLeading)
                 .frame(maxHeight: .infinity, alignment: .topLeading)
         }
     }
 }
 
+/// A design direction on trial, read once from `umbarDesignDirection`
+/// (`-umbarDesignDirection A` or `B` at launch). It reaches a page through
+/// `\.pageStyle`, which only Şimdi and Ajanlar set for now; every other page,
+/// and these two without the key, stay `.classic`. The winner moves to all
+/// pages by setting it once on `PanelPageView`.
+enum PageStyle: Equatable {
+    /// The panel as it was: hairlined tiles, column rule, 11-13 pt type.
+    case classic
+    /// A, "Sessiz Cam": no surfaces; content sits on the material, rank
+    /// comes from type size and space, colour comes from the content.
+    case quiet
+    /// B, "Canlı Ada": solid tinted blocks with large radii and no hairlines,
+    /// like widgets; the content's colour fills its block.
+    case vivid
+
+    static let launch: PageStyle = switch UserDefaults.standard.string(forKey: "umbarDesignDirection") {
+    case "A": .quiet
+    case "B": .vivid
+    default: .classic
+    }
+
+    var tileRadius: CGFloat { self == .vivid ? 18 : PageTokens.tileRadius }
+    /// The hairline between the main and side columns.
+    var columnRule: Bool { self == .classic }
+    /// Şimdi's song title: the page's one large element outside `.classic`.
+    var titleSize: CGFloat { switch self { case .classic: 14; case .quiet: 22; case .vivid: 18 } }
+    var titleHeight: CGFloat { switch self { case .classic: 36; case .quiet: 30; case .vivid: 22 } }
+    var subtitleSize: CGFloat { self == .quiet ? 13 : self == .vivid ? 12 : 11 }
+    var sliderThickness: CGFloat { switch self { case .classic: 5; case .quiet: 6; case .vivid: 8 } }
+    var artRange: ClosedRange<CGFloat> { self == .quiet ? 80...112 : 80...104 }
+}
+
+extension EnvironmentValues {
+    @Entry var pageStyle: PageStyle = .classic
+}
+
 extension View {
-    /// The one surface on a page: white 3.5 % with a 0.5 pt white 6 % edge
-    /// (8 % while selected or hovered). `tint` warms it for a state that
-    /// needs attention, such as an agent asking a question.
-    func pageTile(selected: Bool = false, tint: Color? = nil,
-                  radius: CGFloat = PageTokens.tileRadius) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        return background {
-            shape.fill(tint.map { $0.opacity(0.08) } ?? (selected ? PageTokens.tileFillSelected : PageTokens.tileFill))
-                .overlay(shape.strokeBorder(tint.map { $0.opacity(0.22) } ?? PageTokens.tileHairline, lineWidth: 0.5))
+    /// The one surface on a page. Classic: white 3.5 % with a 0.5 pt white
+    /// 6 % edge (8 % while selected or hovered); `tint` warms it for a state
+    /// that needs attention, such as an agent asking a question. The trial
+    /// directions draw it their own way (`PageStyle`). `radius` nil: the
+    /// direction's own.
+    func pageTile(selected: Bool = false, tint: Color? = nil, radius: CGFloat? = nil) -> some View {
+        modifier(PageTile(selected: selected, tint: tint, radius: radius))
+    }
+}
+
+private struct PageTile: ViewModifier {
+    let selected: Bool
+    let tint: Color?
+    let radius: CGFloat?
+    @Environment(\.pageStyle) private var style
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius ?? style.tileRadius, style: .continuous)
+        return content.background {
+            switch style {
+            case .classic:
+                shape.fill(tint.map { $0.opacity(0.08) } ?? (selected ? PageTokens.tileFillSelected : PageTokens.tileFill))
+                    .overlay(shape.strokeBorder(tint.map { $0.opacity(0.22) } ?? PageTokens.tileHairline, lineWidth: 0.5))
+            case .quiet:
+                // No surface: a tint is a glow from the leading edge, a
+                // selection the lightest fill there is.
+                if let tint {
+                    shape.fill(LinearGradient(colors: [tint.opacity(0.18), tint.opacity(0)],
+                                              startPoint: .leading, endPoint: .trailing))
+                } else if selected {
+                    shape.fill(PageTokens.tileFillSelected)
+                }
+            case .vivid:
+                if let tint {
+                    shape.fill(LinearGradient(colors: [tint.opacity(0.28), tint.opacity(0.12)],
+                                              startPoint: .topLeading, endPoint: .bottomTrailing))
+                } else {
+                    shape.fill(Color.white.opacity(selected ? 0.13 : 0.075))
+                }
+            }
         }
     }
 }
