@@ -120,6 +120,12 @@ struct DayAgenda<Item: DayAgendaItem> {
         timed.sort(by: byStart)
     }
 
+    /// The event the list leads with: the one under way, else the next to
+    /// start. Events only, not reminders; nil when the day has none left.
+    func next(now: Date) -> Item? {
+        timed.first { $0.reminderCompleted == nil && $0.end > now }
+    }
+
     static func isOverdue(_ item: Item, now: Date) -> Bool {
         guard item.reminderCompleted == false, !item.isAllDay else { return false }
         return item.start < now

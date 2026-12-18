@@ -97,6 +97,22 @@ struct CalendarMonthTests {
         #expect(agenda.count == 6)
     }
 
+    @Test func nextIsTheEventUnderWayThenTheNextToStart() {
+        let items = [
+            Item(id: "done", start: date(2026, 11, 12, 8), end: date(2026, 11, 12, 9)),
+            Item(id: "reminder", start: date(2026, 11, 12, 9, 30), end: date(2026, 11, 12, 9, 30), reminderCompleted: false),
+            Item(id: "running", start: date(2026, 11, 12, 10), end: date(2026, 11, 12, 11)),
+            Item(id: "later", start: date(2026, 11, 12, 14), end: date(2026, 11, 12, 15)),
+        ]
+        let day = date(2026, 11, 12)
+        #expect(DayAgenda(day: day, items: items, now: date(2026, 11, 12, 10, 20), calendar: calendar)
+            .next(now: date(2026, 11, 12, 10, 20))?.id == "running")
+        #expect(DayAgenda(day: day, items: items, now: date(2026, 11, 12, 9, 10), calendar: calendar)
+            .next(now: date(2026, 11, 12, 9, 10))?.id == "running")
+        #expect(DayAgenda(day: day, items: items, now: date(2026, 11, 12, 16), calendar: calendar)
+            .next(now: date(2026, 11, 12, 16)) == nil)
+    }
+
     @Test func otherDayHidesOverdueAndKeepsMultiDayEvents() {
         let now = date(2026, 11, 12, 10, 20)
         let items = [

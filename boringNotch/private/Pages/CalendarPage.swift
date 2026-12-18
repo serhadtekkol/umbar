@@ -112,20 +112,24 @@ struct CalendarPageContent: View {
         }
     }
 
-    /// Start-of-day dates with at least one visible item, for the dots.
-    private var busyDays: Set<Date> {
+    /// Start-of-day dates with at least one visible item, mapped to the
+    /// calendars on that day (first seen first), for the marks under a date.
+    private var busyDays: [Date: [CalendarModel]] {
         let calendar = grid.calendar
         let shown = grid.interval
-        var days = Set<Date>()
-        for item in visible {
+        var days: [Date: [CalendarModel]] = [:]
+        func mark(_ day: Date, _ source: CalendarModel) {
+            if !(days[day]?.contains { $0.id == source.id } ?? false) { days[day, default: []].append(source) }
+        }
+        for item in visible.sorted(by: { $0.start < $1.start }) {
             if item.type.isReminder {
-                days.insert(calendar.startOfDay(for: item.start))
+                mark(calendar.startOfDay(for: item.start), item.calendar)
                 continue
             }
             var day = max(calendar.startOfDay(for: item.start), shown.start)
             // All-day events end at the next midnight; that day is not busy.
             while day < min(item.end, shown.end) {
-                days.insert(day)
+                mark(day, item.calendar)
                 guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
                 day = next
             }
@@ -255,7 +259,7 @@ private struct MonthGridView: View {
     @Binding var grid: MonthGrid
     @Binding var selected: Date
     let today: Date
-    let busyDays: Set<Date>
+    let busyDays: [Date: [CalendarModel]]
 
     static let cell = CGSize(width: 32, height: 22)
     static let lettersHeight: CGFloat = 16
@@ -312,7 +316,7 @@ private struct MonthGridView: View {
                 isToday: grid.calendar.isDate(day, inSameDayAs: today),
                 isPast: day < grid.calendar.startOfDay(for: today),
                 isSelected: grid.calendar.isDate(day, inSameDayAs: selected),
-                isBusy: busyDays.contains(day),
+                sources: busyDays[day] ?? [],
                 calendar: grid.calendar) {
             select(day)
         }
@@ -336,35 +340,45 @@ private struct DayCell: View {
     let isToday: Bool
     let isPast: Bool
     let isSelected: Bool
-    let isBusy: Bool
+    /// The day's calendars, first seen first; empty when the day is free.
+    let sources: [CalendarModel]
     let calendar: Calendar
     let action: () -> Void
     @State private var hovering = false
 
-    /// Today = filled disc, selected = ring outside it, so a
-    /// day that is both shows both; busy = dot beside the ring.
+    /// Shapes sit on whole points: the user's screens are 1x, where a
+    /// half-point edge, a 1.5 pt stroke or a blurred shadow smears.
+    static let disc: CGFloat = 22
+    static let markSize = CGSize(width: 4, height: 2)
+    static let markTop: CGFloat = 16
+
+    private var isBusy: Bool { !sources.isEmpty }
+
+    /// Today = the month's one solid white disc with a dark number: the
+    /// brightest thing on the glass, and no hue, so the colour on the grid
+    /// stays the events'. Selected = a soft disc. Busy = up to three marks
+    /// in the day's calendar colours under the number.
     var body: some View {
         Button(action: action) {
-            ZStack {
-                if isToday {
-                    // Today is the month's one coloured thing; the glow lifts it off the glass.
-                    Circle().fill(Color.effectiveAccent).frame(width: 20, height: 20)
-                        .shadow(color: Color.effectiveAccent.opacity(0.6), radius: 6)
-                } else if hovering {
-                    Circle().fill(PageTokens.raisedStrong).frame(width: 17, height: 17)
-                }
-                if isSelected {
-                    Circle().strokeBorder(isToday ? Color.white : PageTokens.textPrimary.opacity(0.8), lineWidth: 1.5)
-                        .frame(width: isToday ? 24 : 21, height: isToday ? 24 : 21)
-                }
+            ZStack(alignment: .top) {
+                Circle()
+                    .fill(discFill)
+                    .frame(width: Self.disc, height: Self.disc)
                 Text(day.formatted(.dateTime.day()))
-                    .font(.system(size: 12, weight: isToday ? .bold : .medium).monospacedDigit())
-                    .foregroundStyle(isToday ? Color.white : PageTokens.textPrimary.opacity(dayOpacity))
+                    .font(.system(size: 12, weight: isToday ? .bold : .semibold).monospacedDigit())
+                    .foregroundStyle(isToday ? Color.black : PageTokens.textPrimary.opacity(dayOpacity))
+                    // Up 2 pt so the number and its marks centre as one.
+                    .frame(height: Self.disc - 4)
                 if isBusy {
-                    Circle()
-                        .fill(Color.effectiveAccent.opacity(isPast ? 0.5 : 1))
-                        .frame(width: 4, height: 4)
-                        .offset(x: 13)
+                    HStack(spacing: 2) {
+                        ForEach(Array(sources.prefix(3).enumerated()), id: \.offset) { _, source in
+                            RoundedRectangle(cornerRadius: 1)
+                                .fill(Color(source.color))
+                                .frame(width: Self.markSize.width, height: Self.markSize.height)
+                        }
+                    }
+                    .opacity(inMonth && !isPast ? 1 : 0.5)
+                    .padding(.top, Self.markTop)
                 }
             }
             .frame(width: MonthGridView.cell.width, height: MonthGridView.cell.height)
@@ -378,11 +392,17 @@ private struct DayCell: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
+    private var discFill: Color {
+        if isToday { return PageTokens.textPrimary }
+        if isSelected { return Color.white.opacity(0.18) }
+        return Color.white.opacity(hovering ? 0.10 : 0)
+    }
+
     /// Coming days read clearly, passed ones fade, other months fade most.
     private var dayOpacity: Double {
-        if !inMonth { return 0.22 }
-        if isPast || hovering { return hovering ? 0.9 : 0.4 }
-        return 0.82
+        if isSelected || hovering { return 1 }
+        if !inMonth { return 0.3 }
+        return isPast ? 0.5 : 0.88
     }
 
     private var value: String {
@@ -422,6 +442,9 @@ private struct DayList: View {
     let isToday: Bool
     let now: Date
 
+    /// Today's event under way or next: the list's one large row.
+    private var hero: EventModel? { isToday ? agenda.next(now: now) : nil }
+
     var body: some View {
         if agenda.isEmpty {
             HStack(spacing: 8) {
@@ -440,6 +463,10 @@ private struct DayList: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(agenda.overdue) { DayRow(event: $0, now: now, overdue: true) }
+                    if let hero {
+                        DayHero(event: hero, now: now)
+                            .padding(.vertical, 4)
+                    }
                     if !agenda.allDay.isEmpty {
                         Text(String(localized: "now.today.allDay", defaultValue: "All day"))
                             .font(PageTokens.caption.weight(.semibold))
@@ -451,7 +478,7 @@ private struct DayList: View {
                     if !agenda.timed.isEmpty, !agenda.allDay.isEmpty {
                         Spacer().frame(height: 4)
                     }
-                    ForEach(agenda.timed) { DayRow(event: $0, now: now) }
+                    ForEach(agenda.timed.filter { $0.id != hero?.id }) { DayRow(event: $0, now: now) }
                 }
             }
             .scrollIndicators(.automatic)
@@ -603,6 +630,87 @@ private struct DayRow: View {
                     String(localized: "calendar.reminder.saveFailed", defaultValue: "Couldn't save")).post()
             }
         }
+    }
+}
+
+/// Today's event under way, or the next one: the day list's hero. It takes
+/// its colour from its calendar, as a glow from the leading edge
+/// (`pageTile(tint:)`), and the one under way shows how far along it is.
+private struct DayHero: View {
+    @Environment(\.openURL) private var openURL
+    let event: EventModel
+    let now: Date
+
+    private var timing: AgendaTiming { AgendaTiming(start: event.start, end: event.end, now: now) }
+    private var tint: Color { Color(event.calendar.color) }
+
+    var body: some View {
+        Button {
+            if let url = event.calendarAppURL() { openURL(url) }
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    status
+                    Text(time)
+                        .foregroundStyle(PageTokens.textSecondary)
+                    if !event.calendar.title.isEmpty {
+                        Text(event.calendar.title)
+                            .foregroundStyle(PageTokens.contentText(event.calendar.color))
+                            .layoutPriority(-1)
+                    }
+                }
+                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .lineLimit(1)
+                Text(event.title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(PageTokens.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                if timing == .now { progress }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pageTile(tint: tint)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(event.title)
+    }
+
+    @ViewBuilder private var status: some View {
+        switch timing {
+        case .now:
+            Label(String(localized: "calendar.event.now", defaultValue: "Now"), systemImage: "circle.fill")
+                .labelStyle(NowBadgeStyle())
+                .foregroundStyle(PageTokens.live)
+        case .soon(let minutes):
+            Text(String(format: String(localized: "calendar.event.inMinutes", defaultValue: "in %lld min"), minutes))
+                .foregroundStyle(PageTokens.live)
+        case .past, .later:
+            Text(String(localized: "calendar.event.next", defaultValue: "Next"))
+                .foregroundStyle(PageTokens.textPrimary)
+        }
+    }
+
+    private var time: String {
+        "\(event.start.formatted(date: .omitted, time: .shortened))–\(event.end.formatted(date: .omitted, time: .shortened))"
+    }
+
+    /// How much of the event has passed: whole points, 2 pt tall, so it
+    /// stays crisp at 1x.
+    private var progress: some View {
+        let length = event.end.timeIntervalSince(event.start)
+        let done = length > 0 ? min(max(now.timeIntervalSince(event.start) / length, 0), 1) : 0
+        return GeometryReader { proxy in
+            Capsule().fill(Color.white.opacity(0.12))
+                .overlay(alignment: .leading) {
+                    Capsule().fill(tint).frame(width: (proxy.size.width * done).rounded())
+                }
+        }
+        .frame(height: 2)
+        .padding(.top, 3)
+        .accessibilityHidden(true)
     }
 }
 
