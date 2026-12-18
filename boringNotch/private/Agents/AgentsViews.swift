@@ -142,7 +142,8 @@ struct AgentsPageContent: View {
     var body: some View {
         Group {
             if let snapshot, !snapshot.items.isEmpty {
-                PageColumns(sideWidth: style == .quiet ? 224 : PageTokens.sideWidth) {
+                // A's rings and B's pills carry their labels beside or inside: 40 pt more.
+                PageColumns(sideWidth: style == .classic ? PageTokens.sideWidth : 224) {
                     TimelineView(.periodic(from: .now, by: 30)) { context in
                         list(snapshot.items, now: now ?? context.date)
                     }
@@ -356,11 +357,41 @@ struct AgentsPageContent: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                             .frame(width: 52, alignment: .leading)
-                        ForEach(quota.gauges.prefix(2), id: \.label) { gauge($0) }
+                        ForEach(quota.gauges.prefix(2), id: \.label) { gauge in
+                            if style == .vivid { pillGauge(gauge) } else { self.gauge(gauge) }
+                        }
                     }
                 }
             }
         }
+    }
+
+    /// B: the gauge is a pill that fills from the left, its label and share
+    /// inside. The fill is a tint, not white, so the text on it stays over
+    /// 5:1: primary on white 22 % 10.8, orange on orange 35 % 5.1.
+    private func pillGauge(_ gauge: AgentGauge) -> some View {
+        let share = max(0, min(1, gauge.remaining))
+        let low = share < 0.25
+        return HStack(spacing: 4) {
+            Text(verbatim: gauge.label).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 2)
+            Text(verbatim: share.formatted(.percent.precision(.fractionLength(0)))).fixedSize()
+        }
+        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+        .foregroundStyle(low ? AgentTokens.question : PageTokens.textPrimary)
+        .padding(.horizontal, 7)
+        .frame(height: 18)
+        .background(alignment: .leading) {
+            GeometryReader { geo in
+                Capsule().fill(PageTokens.raisedStrong)
+                    .overlay(alignment: .leading) {
+                        Capsule()
+                            .fill(low ? AgentTokens.question.opacity(0.35) : Color.white.opacity(0.22))
+                            .frame(width: geo.size.width * share)
+                    }
+            }
+        }
+        .gaugeAccessibility(gauge, share: share)
     }
 
     private func gauge(_ gauge: AgentGauge) -> some View {
@@ -379,7 +410,7 @@ struct AgentsPageContent: View {
             .lineLimit(1)
             Capsule()
                 .fill(PageTokens.raisedStrong)
-                .frame(height: style == .vivid ? 6 : 3)
+                .frame(height: 3)
                 .overlay(alignment: .leading) {
                     GeometryReader { geo in
                         Capsule()
