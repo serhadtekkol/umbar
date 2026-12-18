@@ -8897,6 +8897,22 @@
         }
       }
     },
+    "calendar.event.next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıradaki"
+          }
+        }
+      }
+    },
     "calendar.event.now": {
       "localizations": {
         "en": {
