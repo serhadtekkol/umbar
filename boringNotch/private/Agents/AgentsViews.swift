@@ -136,28 +136,20 @@ struct AgentsPageContent: View {
 
     private static let rowHeight: CGFloat = 44
     private static let rowGap = PageTokens.tileGap
-    /// Read here and handed to the parts below (`pageTile`, `PageColumns`).
-    private let style = PageStyle.launch
 
     var body: some View {
-        Group {
-            if let snapshot, !snapshot.items.isEmpty {
-                // A's rings and B's pills carry their labels beside or inside: 40 pt more.
-                PageColumns(sideWidth: style == .classic ? PageTokens.sideWidth : 224) {
-                    TimelineView(.periodic(from: .now, by: 30)) { context in
-                        list(snapshot.items, now: now ?? context.date)
-                    }
-                } side: {
-                    switch style {
-                    case .quiet: quietSide(snapshot)
-                    case .classic, .vivid: side(snapshot)
-                    }
+        if let snapshot, !snapshot.items.isEmpty {
+            // The rings carry their names beside them: wider than `sideWidth`.
+            PageColumns(sideWidth: 224) {
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    list(snapshot.items, now: now ?? context.date)
                 }
-            } else {
-                empty(running: snapshot != nil)
+            } side: {
+                side(snapshot)
             }
+        } else {
+            empty(running: snapshot != nil)
         }
-        .environment(\.pageStyle, style)
     }
 
     private func list(_ items: [AgentItem], now: Date) -> some View {
@@ -174,8 +166,8 @@ struct AgentsPageContent: View {
         let asking = item.state == .question
         return Button { onSelect(item.id) } label: {
             HStack(spacing: 12) {
-                stateMark(item.state)
-                VStack(alignment: .leading, spacing: style == .classic ? 4 : 3) {
+                AgentStateIcon(state: item.state, size: 12)
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(verbatim: item.project)
                             .font(projectFont(asking: asking))
@@ -189,7 +181,7 @@ struct AgentsPageContent: View {
                             .frame(maxWidth: 172, alignment: .leading)
                     }
                     Text(verbatim: item.detail)
-                        .font(style == .classic ? PageTokens.caption : PageTokens.body)
+                        .font(PageTokens.body)
                         .foregroundStyle(asking ? AgentTokens.question : PageTokens.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -198,12 +190,11 @@ struct AgentsPageContent: View {
                 if asking {
                     Text(String(localized: "agents.row.answer", defaultValue: "Answer"))
                         .font(PageTokens.button)
-                        // B: solid, black on orange 10.2:1.
-                        .foregroundStyle(style == .vivid ? Color.black : AgentTokens.question)
+                        .foregroundStyle(AgentTokens.question)
                         .padding(.horizontal, 10)
                         .frame(minHeight: PageTokens.buttonHeight)
                         .fixedSize()
-                        .background(AgentTokens.question.opacity(style == .vivid ? 1 : 0.16), in: Capsule())
+                        .background(AgentTokens.question.opacity(0.16), in: Capsule())
                 } else {
                     Text(verbatim: AgentsText.elapsed(since: item.since, now: now, state: item.state))
                         .font(.system(size: 11).monospacedDigit())
@@ -214,7 +205,7 @@ struct AgentsPageContent: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: Self.rowHeight)
             .pageTile(tint: asking ? AgentTokens.question : nil)
-            .contentShape(RoundedRectangle(cornerRadius: style.tileRadius, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: PageTokens.tileRadius, style: .continuous))
         }
         .buttonStyle(IslandPressStyle())
         .help(String(localized: "agents.row.help", defaultValue: "Open this tab in UmayWorks"))
@@ -224,30 +215,14 @@ struct AgentsPageContent: View {
         .accessibilityHint(String(localized: "agents.row.help", defaultValue: "Open this tab in UmayWorks"))
     }
 
-    /// Classic and A: the bare glyph. B: the glyph on a disc of its colour.
-    @ViewBuilder private func stateMark(_ state: AgentState) -> some View {
-        switch style {
-        case .classic: AgentStateIcon(state: state)
-        case .quiet: AgentStateIcon(state: state, size: 12)
-        case .vivid:
-            AgentStateIcon(state: state, size: 12)
-                .frame(width: 28, height: 28)
-                .background(AgentTokens.color(state).opacity(0.18), in: Circle())
-        }
-    }
-
-    /// A: the asking agent's name is the page's one large line.
+    /// The asking agent's name is the page's one large line.
     private func projectFont(asking: Bool) -> Font {
-        switch style {
-        case .classic: PageTokens.sectionTitle
-        case .quiet: .system(size: asking ? 17 : 14, weight: asking ? .bold : .semibold)
-        case .vivid: .system(size: 14, weight: .semibold)
-        }
+        .system(size: asking ? 17 : 14, weight: asking ? .bold : .semibold)
     }
 
-    /// A: the state that most needs you, large (asking before working
-    /// before done), the rest on one quiet line, then each quota as rings.
-    private func quietSide(_ snapshot: AgentsSnapshot) -> some View {
+    /// The state that most needs you, large (asking before working before
+    /// done), the rest on one quiet line, then each quota as rings.
+    private func side(_ snapshot: AgentsSnapshot) -> some View {
         let states = [AgentState.question, .working, .done, .idle].filter { snapshot.count($0) > 0 }
         return VStack(alignment: .leading, spacing: PageTokens.l) {
             VStack(alignment: .leading, spacing: 2) {
@@ -320,105 +295,6 @@ struct AgentsPageContent: View {
                 .rotationEffect(.degrees(-90))
         }
         .padding(2)
-        .gaugeAccessibility(gauge, share: share)
-    }
-
-    /// Totals on one line (each state's glyph and count), then each quota's
-    /// gauges, scrolling if there are more quotas than the page is tall. A
-    /// gauge under a quarter left turns orange and its number says so too.
-    private func side(_ snapshot: AgentsSnapshot) -> some View {
-        let states = [AgentState.question, .working, .done, .idle].filter { snapshot.count($0) > 0 }
-        return VStack(alignment: .leading, spacing: PageTokens.m) {
-            HStack(spacing: style == .vivid ? 6 : 10) {
-                ForEach(states, id: \.self) { state in
-                    HStack(spacing: 4) {
-                        AgentStateIcon(state: state, size: 10)
-                        Text(verbatim: "\(snapshot.count(state))")
-                            .foregroundStyle(AgentTokens.color(state))
-                    }
-                    // B: each count is a chip of its state's colour.
-                    .padding(.horizontal, style == .vivid ? 8 : 0)
-                    .frame(height: style == .vivid ? 22 : nil)
-                    .background { if style == .vivid { Capsule().fill(AgentTokens.color(state).opacity(0.16)) } }
-                    .help(AgentsText.count(state, snapshot.count(state)))
-                }
-            }
-            .font(.system(size: 11, weight: .semibold).monospacedDigit())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: states.map { AgentsText.count($0, snapshot.count($0)) }.joined(separator: ", ")))
-            // No scroll: a scroll in the panel is taken as the close gesture.
-            // One compact row per provider, its gauges side by side, fits four.
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(snapshot.quotas.prefix(4), id: \.title) { quota in
-                    HStack(alignment: .center, spacing: 8) {
-                        Text(verbatim: quota.title)
-                            .font(PageTokens.caption.weight(.semibold))
-                            .foregroundStyle(PageTokens.textPrimary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                            .frame(width: 52, alignment: .leading)
-                        ForEach(quota.gauges.prefix(2), id: \.label) { gauge in
-                            if style == .vivid { pillGauge(gauge) } else { self.gauge(gauge) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// B: the gauge is a pill that fills from the left, its label and share
-    /// inside. The fill is a tint, not white, so the text on it stays over
-    /// 5:1: primary on white 22 % 10.8, orange on orange 35 % 5.1.
-    private func pillGauge(_ gauge: AgentGauge) -> some View {
-        let share = max(0, min(1, gauge.remaining))
-        let low = share < 0.25
-        return HStack(spacing: 4) {
-            Text(verbatim: gauge.label).lineLimit(1).minimumScaleFactor(0.8)
-            Spacer(minLength: 2)
-            Text(verbatim: share.formatted(.percent.precision(.fractionLength(0)))).fixedSize()
-        }
-        .font(.system(size: 10, weight: .semibold).monospacedDigit())
-        .foregroundStyle(low ? AgentTokens.question : PageTokens.textPrimary)
-        .padding(.horizontal, 7)
-        .frame(height: 18)
-        .background(alignment: .leading) {
-            GeometryReader { geo in
-                Capsule().fill(PageTokens.raisedStrong)
-                    .overlay(alignment: .leading) {
-                        Capsule()
-                            .fill(low ? AgentTokens.question.opacity(0.35) : Color.white.opacity(0.22))
-                            .frame(width: geo.size.width * share)
-                    }
-            }
-        }
-        .gaugeAccessibility(gauge, share: share)
-    }
-
-    private func gauge(_ gauge: AgentGauge) -> some View {
-        let share = max(0, min(1, gauge.remaining))
-        let low = share < 0.25
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(verbatim: gauge.label)
-                    .foregroundStyle(PageTokens.textSecondary)
-                Spacer(minLength: 4)
-                Text(verbatim: share.formatted(.percent.precision(.fractionLength(0))))
-                    .foregroundStyle(low ? AgentTokens.question : PageTokens.textPrimary)
-                    .fixedSize()
-            }
-            .font(.system(size: 10).monospacedDigit())
-            .lineLimit(1)
-            Capsule()
-                .fill(PageTokens.raisedStrong)
-                .frame(height: 3)
-                .overlay(alignment: .leading) {
-                    GeometryReader { geo in
-                        Capsule()
-                            .fill(low ? AgentTokens.question : PageTokens.textPrimary)
-                            .frame(width: geo.size.width * share)
-                    }
-                }
-        }
         .gaugeAccessibility(gauge, share: share)
     }
 

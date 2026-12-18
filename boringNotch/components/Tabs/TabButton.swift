@@ -63,8 +63,10 @@ struct TabButton: View {
     @ViewBuilder private var icon: some View {
         switch tab.icon {
         case .system(let name):
+            // The page you are on takes the filled glyph.
             Image(systemName: name)
-                .font(.system(size: 15, weight: .regular))
+                .symbolVariant(selected ? .fill : .none)
+                .font(.system(size: 15, weight: selected ? .semibold : .regular))
         case .asset(let name):
             Image(name)
                 .renderingMode(.template)

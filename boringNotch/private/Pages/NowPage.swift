@@ -79,7 +79,6 @@ struct TodayColumnContent: View {
     /// Camera/microphone in use (F23); a row under the live activities.
     var privacy: PrivacyUsage = .idle
     let showCalendarPage: () -> Void
-    @Environment(\.pageStyle) private var style
 
     static let width: CGFloat = 280
     private static let rowLimit = 3
@@ -121,19 +120,15 @@ struct TodayColumnContent: View {
             }
         }
         .frame(width: Self.width, alignment: .topLeading)
-        .overlay(alignment: .leading) {
-            if style.columnRule { PanelColumnDivider().offset(x: -PageTokens.l) }
-        }
         .accessibilityElement(children: .contain)
     }
 
     private func header(more: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            // Outside classic the song title is the page's one heading, so
-            // "Today" steps back to a label.
+            // The song title is the page's one heading; "Today" is a label.
             Text(String(localized: "now.today.title", defaultValue: "Today"))
-                .umbarFont(.display, size: style == .classic ? 13 : 11, weight: 600)
-                .foregroundStyle(style == .classic ? PageTokens.textPrimary : PageTokens.textSecondary)
+                .umbarFont(.display, size: 11, weight: 600)
+                .foregroundStyle(PageTokens.textSecondary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)
             if more > 0 {

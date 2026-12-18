@@ -46,32 +46,26 @@ struct SysStatsSection: View {
 struct SysStatsRow: View {
     let snapshot: SysSnapshot?
 
-    static let height: CGFloat = 40
+    static let height: CGFloat = 24
     private let dash = "\u{2014}"
 
+    /// One line: glyph and value per cell, apart by space. The glyph names
+    /// the cell; the words are in the tooltip and VoiceOver label.
     var body: some View {
-        HStack(spacing: 0) {
-            cpuCell.frame(width: 84, alignment: .leading)
-            divider
-            memoryCell.frame(width: 152, alignment: .leading)
-            divider
-            thermalCell.frame(width: 104, alignment: .leading)
-            divider
+        HStack(spacing: 2 * PageTokens.l) {
+            cpuCell
+            memoryCell
+            thermalCell
             topAppsCell.frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, PageTokens.m)
         .frame(height: Self.height)
-        .pageTile()
-    }
-
-    private var divider: some View {
-        Rectangle().fill(PageTokens.hairline).frame(width: 1, height: 24).padding(.horizontal, 12)
     }
 
     private var cpuCell: some View {
         let value = snapshot?.cpu.map { SysFormat.percent($0) } ?? dash
         let label = String(localized: "sysmonitor.cpu", defaultValue: "CPU")
         return cell(glyph: "cpu", value: value, label: label, emphasized: false)
+            .help(label)
             .accessibilityLabel(label)
             .accessibilityValue(value)
     }
@@ -82,7 +76,7 @@ struct SysStatsRow: View {
         let alert = memory.map { $0.pressure != .normal } ?? false
         let label = SysStrings.memoryLabel(memory?.pressure)
         return cell(glyph: alert ? "exclamationmark.triangle.fill" : "memorychip", value: value, label: label, emphasized: alert)
-            .help(String(localized: "sysmonitor.memory.help",
+            .help(label + ": " + String(localized: "sysmonitor.memory.help",
                          defaultValue: "Used memory as Activity Monitor counts it (app, wired and compressed). Memory pressure, not this figure, tells whether the Mac is short of memory."))
             .accessibilityLabel(label)
             .accessibilityValue(value)
@@ -94,7 +88,7 @@ struct SysStatsRow: View {
         let label = String(localized: "sysmonitor.thermal", defaultValue: "Thermal state")
         return cell(glyph: level.isElevated ? "thermometer.high" : "thermometer.medium", value: value, label: label,
                     emphasized: level.isElevated)
-            .help(String(localized: "sysmonitor.thermal.help",
+            .help(label + ": " + String(localized: "sysmonitor.thermal.help",
                          defaultValue: "The thermal state macOS reports. Above Warm the system slows itself down to cool off. macOS gives apps no temperature reading in degrees."))
             .accessibilityLabel(label)
             .accessibilityValue(value)
@@ -109,23 +103,20 @@ struct SysStatsRow: View {
             : apps.map { "\($0.name) \(SysFormat.percent($0.cpu))" }.joined(separator: ", ")
         return HStack(spacing: 8) {
             glyph("chart.bar.fill", emphasized: false)
-            VStack(alignment: .leading, spacing: 1) {
-                if apps.isEmpty {
-                    valueText(snapshot?.cpu == nil ? dash : idle, emphasized: false)
-                } else {
-                    // Both apps when both names fit whole; otherwise only
-                    // the busiest, truncated if it must be. Two truncated
-                    // names ("Xc… · Saf…") name nothing.
-                    ViewThatFits(in: .horizontal) {
-                        appList(apps, truncating: false)
-                        appList(Array(apps.prefix(1)), truncating: true)
-                    }
-                    .font(PageTokens.body.weight(.semibold))
+            if apps.isEmpty {
+                valueText(snapshot?.cpu == nil ? dash : idle, emphasized: false)
+            } else {
+                // Both apps when both names fit whole; otherwise only
+                // the busiest, truncated if it must be. Two truncated
+                // names ("Xc… · Saf…") name nothing.
+                ViewThatFits(in: .horizontal) {
+                    appList(apps, truncating: false)
+                    appList(Array(apps.prefix(1)), truncating: true)
                 }
-                labelText(label)
+                .font(PageTokens.body.weight(.semibold))
             }
         }
-        .help(String(localized: "sysmonitor.top.help",
+        .help(label + ": " + String(localized: "sysmonitor.top.help",
                      defaultValue: "Your apps using the most CPU over the last second, all of an app's processes together. 100% is one full core."))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -152,12 +143,11 @@ struct SysStatsRow: View {
     }
 
     private func cell(glyph name: String, value: String, label: String, emphasized: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             glyph(name, emphasized: emphasized)
-            VStack(alignment: .leading, spacing: 1) {
-                valueText(value, emphasized: emphasized)
-                labelText(label)
-            }
+            valueText(value, emphasized: emphasized)
+            // A warning keeps its word on screen: never the glyph alone.
+            if emphasized { labelText(label) }
         }
         .accessibilityElement(children: .ignore)
     }

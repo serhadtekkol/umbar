@@ -84,7 +84,8 @@ struct MirrorPageContent: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
-            .pageTile(radius: Self.radius)
+            // The mirror is the page's one surface: its frame, lit or not.
+            .pageTile(selected: true, radius: Self.radius)
             .contentShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
         }
         .buttonStyle(.plain)

@@ -152,7 +152,9 @@ private struct BTBatteryChip: View {
         }
         .padding(.horizontal, 8)
         .frame(height: BTBatteryStrip.height)
-        .pageTile(radius: BTBatteryStrip.height / 2)
+        // A device running out glows orange; the battery glyph and its
+        // number say it too.
+        .pageTile(tint: isLow ? .orange : nil, radius: BTBatteryStrip.height / 2)
         .help(device.name)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(device.name)
